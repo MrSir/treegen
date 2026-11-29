@@ -1,0 +1,54 @@
+# treegen — agent instructions
+
+treegen generates low-poly trees (trunk and branch tubes, leaf cards, four LODs and a billboard) from a species parameter file, and exports them as FBX through headless Blender.
+
+It is a generic tool. A game uses it as a git submodule at `tools/treegen` and keeps its own species data (species folders, reference renders, textures) in the game repo. Game data never goes in this repo, and nothing here may point at a path inside a game repo; paths always arrive as arguments.
+
+## Never change git state
+Do not run any git command that changes the repository, the index, or the working tree (stage, commit, branch, checkout, merge, rebase, push, pull, fetch, stash, reset, restore, clean, tag). Read-only commands (`git status`, `git diff`, `git log`, `git show`, `git blame`) are allowed. The developer handles version control, then updates the submodule pointer in the game repo.
+
+## Layout
+```
+src/treegen/
+  cli/app.py          Typer CLI, a thin adapter (build, report, round-sheet)
+  constants.py        every shared constant, defined once
+  services/<name>/    pure-Python core, grouped by domain
+  blender/            bpy adapters; entry.py is the script Blender runs
+examples/             generic sample species files
+tests/
+  unit/treegen/         mirrors src/treegen/
+  integration/treegen/  mirrors src/treegen/
+```
+- Import by full package path (`from treegen.services.<name>.<module> import ...`). Only `blender/entry.py` edits `sys.path`, because Blender's bundled Python cannot see the Poetry environment.
+- `services/` never imports `bpy`, `mathutils` or `numpy`. Only `blender/` does.
+- `treegen build` runs in the Poetry environment, checks its arguments, then starts Blender with `blender/entry.py`.
+
+## Python versions
+- The Poetry environment is Python 3.14 (`>=3.14.10,<3.15`), managed with Poetry.
+- `services/` and `blender/` also run inside Blender's and Unreal's bundled Pythons, so all code stays Python 3.11 compatible: no `type X = ...` statements and no PEP 695 generics. ruff and mypy target 3.11.
+- The core has no third-party runtime dependencies. Typer is used only by `cli/`.
+
+## Code rules
+- Never add comments or docstrings. Never put a comment naming the file or module at the top of a file.
+- Use early returns instead of deep nesting and `else`.
+- If a function call is short, call it where it is needed instead of storing it in an explanatory variable.
+- Object-oriented design, SOLID. Every method has a single responsibility. Pass dependencies in through constructors; a `create_*` factory function wires the defaults.
+- Define each constant once, in `src/treegen/constants.py`, holding only generic values. Numbers that describe one game's tree go in that game's species file. Test constants go in the tests' own constants module, separate from production constants.
+- Every function is fully type-annotated; `poetry run mypy src` passes.
+- `poetry run ruff check` and `poetry run ruff format --check` pass.
+- These rules apply to test code too.
+
+## Test rules
+- Never write tests in the same session as the code they test.
+- All code that can be tested is tested.
+- The pure core is tested with pytest: `poetry run pytest tests`.
+- `blender/` is smoke-tested in headless Blender; those tests import `bpy` and only run inside Blender.
+- Tests use only this repo's fixtures (`examples/`, `tests/` fixtures), never a game's data.
+- The `tests/unit` and `tests/integration` trees mirror `src/treegen`. 
+  - **Unit tests** mock the methods of collaborating classes. 
+  - **Integration tests** mock only the lowest level
+- Write plain pytest functions. Do not use test classes or `unittest`. Mock only with `mocker: pytest_mock.MockerFixture`, never with `monkeypatch`. Assign every `mocker.patch(...)` to a variable and assert on it. Use `mocker.MagicMock`, not `Mock` or `create_autospec`. For properties, use `mocker.patch("full.path.Class.prop", new_callable=mocker.PropertyMock)`. Patch names where the module under test looks them up.
+- Before writing new fixtures, check the `conftest.py` files from the test's directory up to `tests/` and reuse what is there.
+- Write assertions as `assert expected == actual`. Use `is`/`is not` for booleans and `None`. Use `assert_called_once()` when the call has no arguments.
+- Use `pytest.mark.parametrize` for cases that differ only in their inputs. Only the values that change go in the parametrize list. Parametrized arguments come before fixtures and must be type-hinted.
+- Each test covers a single method.

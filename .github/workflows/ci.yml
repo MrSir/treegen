@@ -145,7 +145,7 @@ jobs:
         run: | 
           source ./.venv/bin/activate
           set -o pipefail
-          poetry run pytest ./tests --cov-report=xml --junitxml=junit.xml --cov-report=term-missing:skip-covered --cov=f1p  | tee pytest-coverage.txt
+          poetry run pytest ./tests --cov-report=xml --junitxml=junit.xml --cov-report=term-missing:skip-covered --cov=treegen  | tee pytest-coverage.txt
 
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v5
