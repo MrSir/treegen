@@ -43,7 +43,7 @@ poetry run pytest tests --cov=treegen --cov-report=term-missing:skip-covered
 - **mypy:** `python_version = "3.11"`, `disallow_untyped_defs`, `disallow_incomplete_defs`, `warn_unused_ignores`. `bpy`, `mathutils` and `numpy` are treated as untyped.
 - **coverage:** branch coverage, with `tests/` omitted.
 
-The 3.11 targets matter. `services/` and `blender/` also run in Blender's and Unreal's Python 3.11, so ruff and mypy must catch 3.12+ syntax.
+The 3.11 targets matter. `services/` and `blender/` also run in Blender's 3.13.13 and Unreal's Python 3.11.8, so ruff and mypy must catch 3.12+ syntax.
 
 ## Tests
 

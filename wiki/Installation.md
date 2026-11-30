@@ -77,7 +77,7 @@ Download Blender from [blender.org](https://www.blender.org/download/). You don'
 
 treegen needs **Blender 5.0 or newer**. The billboard bake selects the render engine by the id `BLENDER_EEVEE`. Blender 5.0 introduced that id. Blender 4.2 to 4.5 call the same engine `BLENDER_EEVEE_NEXT`, so the bake fails on those versions. The build also uses other recent Blender API calls: `Material.surface_render_method`, and custom split normals that don't need auto smooth.
 
-Blender's bundled Python (3.11) runs treegen's code directly from the source tree. treegen adds its own `src/` folder to Blender's `sys.path`, so you don't need to install anything into Blender's Python. Blender already ships with NumPy, which the build uses to compose the billboard textures.
+Blender's bundled Python (3.13.13) runs treegen's code directly from the source tree. treegen adds its own `src/` folder to Blender's `sys.path`, so you don't need to install anything into Blender's Python. Blender already ships with NumPy, which the build uses to compose the billboard textures.
 
 ### Tell treegen where Blender is
 

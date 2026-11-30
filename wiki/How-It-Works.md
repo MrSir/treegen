@@ -3,11 +3,11 @@
 This page follows one `treegen build` from the command line to the FBX files. The [LOD System](LOD-System) and [Output Assets](Output-Assets) pages go deeper into the last stages.
 
 ```
-treegen build (Poetry env, Python 3.14)
+treegen build (Poetry env, Python 3.14.10)
  │  check arguments (BuildRequestValidator)
  │  start Blender: -b --factory-startup --python blender/entry.py -- …
  ▼
-blender/entry.py (Blender's Python 3.11)
+blender/entry.py (Blender's Python 3.13.13)
  │  add src/ to sys.path, check arguments again
  ▼
 BuildTreeCommand.run
