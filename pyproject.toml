@@ -38,6 +38,7 @@ target-version = "py311"
 line-length = 120
 src = ["src", "tests"]
 preview = true
+exclude = ["wiki"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W", "ARG", "A", "COM", "C4", "PIE", "T20", "PT"]
