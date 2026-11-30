@@ -1,0 +1,36 @@
+name: Set up Poetry environment
+description: Install Python and Poetry, then restore or build the project's .venv
+
+inputs:
+  python-version:
+    description: Python version to install
+    default: '3.14'
+  poetry-version:
+    description: Poetry version to install
+    default: 2.3.3
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      id: setup-python
+      uses: actions/setup-python@v7.1.0
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Poetry
+      uses: abatilo/actions-poetry@v4
+      with:
+        poetry-version: ${{ inputs.poetry-version }}
+
+    - name: Cache venv
+      id: cache-venv
+      uses: actions/cache@v6.1.0
+      with:
+        path: .venv
+        key: venv-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('poetry.lock', 'pyproject.toml') }}
+
+    - name: Install dependencies
+      if: steps.cache-venv.outputs.cache-hit != 'true'
+      shell: bash
+      run: poetry install --no-interaction

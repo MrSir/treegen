@@ -1,0 +1,65 @@
+[tool.poetry]
+name = "treegen"
+version = "0.1.0"
+description = ""
+authors = [
+    "Mitko Toshev <mr.sir88@gmail.com>"
+]
+readme = "README.md"
+packages = [{include = "treegen", from = "src"}]
+
+[tool.poetry.dependencies]
+python = ">=3.14.10,<3.15"
+typer = "^0.29.3"
+
+[tool.poetry.group.dev.dependencies]
+ruff = ">=0.17.6,<0.18.0"
+pytest = ">=9.2.0,<10.0.0"
+mypy = "^2.4.1"
+pytest-cov = "^7.1.0"
+pytest-mock = "^3.17.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.scripts]
+treegen = "treegen.cli.app:app"
+
+[tool.coverage.run]
+branch = true
+relative_files = true
+omit = [
+    "tests/*",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+src = ["src", "tests"]
+preview = true
+exclude = ["wiki"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "ARG", "A", "COM", "C4", "PIE", "T20", "PT"]
+ignore = ["PT001", "COM812"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/treegen/blender/*" = ["T201"]
+"src/treegen/blender/entry.py" = ["E402", "T201"]
+
+[tool.mypy]
+python_version = "3.11"
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+warn_unused_ignores = true
+namespace_packages = true
+explicit_package_bases = true
+mypy_path = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["bpy", "bpy.*", "mathutils", "numpy"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+norecursedirs = ["*.egg", ".*", "_darcs", "CVS", "dist", "node_modules", "venv", "{arch}", "__pycache__"]

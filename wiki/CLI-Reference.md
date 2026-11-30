@@ -1,0 +1,153 @@
+# CLI Reference
+
+treegen installs one command, `treegen`, with three subcommands. Run it through Poetry from the treegen folder:
+
+```bash
+poetry run treegen --help
+poetry run treegen <command> --help
+```
+
+From another folder, for example a game repository that holds treegen as a submodule, use Poetry's `-C` option:
+
+```bash
+poetry -C tools/treegen run treegen report Trees/Oak/oak.json
+```
+
+All commands exit with `0` on success and `1` on error. Errors are printed to stderr as `error: <message>`. See [Troubleshooting](Troubleshooting) for the messages.
+
+---
+
+## `treegen build`
+
+Generates the tree and writes every asset, using headless Blender.
+
+```
+treegen build --species-dir <folder> --blender <executable> [--seed N] [--from-blend]
+```
+
+| Option | Required | Default | Description |
+|---|---|---|---|
+| `--species-dir PATH` | yes | | Species folder. It must contain `<folder name in lower case>.json`. |
+| `--blender PATH` | yes | `$BLENDER_PATH` | Blender executable. It can come from the `BLENDER_PATH` environment variable instead. |
+| `--seed INT` | no | `1` | Random seed for the tree shape and card placement. Must be within `0..2147483647`. Ignored with `--from-blend`. |
+| `--from-blend` | no | off | Rebuild from the skeleton curves and seed saved in `<Species>.blend` instead of generating a new skeleton. |
+
+### What it does
+
+1. Checks the arguments in the Poetry environment: the folder exists, the parameter file exists, the `.blend` exists if you passed `--from-blend`, and the seed is in range.
+2. Starts Blender:
+   ```
+   <blender> -b --factory-startup --python-exit-code 1 --python <treegen>/src/treegen/blender/entry.py -- --species-dir <abs folder> --seed N [--from-blend]
+   ```
+3. Inside Blender, it reads the parameters, generates (or reads) the skeleton, builds the four LOD meshes, bakes the billboard, exports the FBX files and saves the LOD view file. See [How It Works](How-It-Works).
+
+The exit code is Blender's exit code. `--python-exit-code 1` makes Blender return `1` if the script raises an exception.
+
+### Files written
+
+| File | When |
+|---|---|
+| `<Species>.blend` | Overwritten on every build without `--from-blend`. |
+| `<Species>_LODs.blend` | Every build. |
+| `Export/SM_Tree_<Species>_LOD0..3.fbx` | Every build. |
+| `Export/SM_Tree_<Species>_Billboard.fbx` | Every build. |
+| `Export/T_Tree_<Species>_Billboard_C.png`, `_N.png` | Every build. |
+
+> **Warning:** A build without `--from-blend` replaces `<Species>.blend`, including any hand edits to its skeleton curves. Use `--from-blend` after you have edited it.
+
+### Examples
+
+```bash
+# Default seed
+poetry run treegen build --species-dir ~/Trees/Oak
+
+# A specific seed, with an explicit Blender
+poetry run treegen build --species-dir ~/Trees/Oak --seed 42 --blender /opt/blender/blender
+
+# Rebuild from the hand-edited skeleton in Oak.blend
+poetry run treegen build --species-dir ~/Trees/Oak --from-blend
+```
+
+Example output:
+
+```
+treegen: SM_Tree_Oak_LOD0 8954 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD0.fbx (… bytes)
+treegen: SM_Tree_Oak_LOD1 5898 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD1.fbx (… bytes)
+treegen: SM_Tree_Oak_LOD2 2994 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD2.fbx (… bytes)
+treegen: SM_Tree_Oak_LOD3 1494 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD3.fbx (… bytes)
+treegen: SM_Tree_Oak_Billboard 18 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_Billboard.fbx (… bytes)
+treegen: LOD view -> /home/me/Trees/Oak/Oak_LODs.blend
+```
+
+Blender's own log lines are printed between these lines.
+
+---
+
+## `treegen report`
+
+Runs the generator without Blender and prints a table with each LOD's triangle counts, card share and budget status.
+
+```
+treegen report <species.json> [--seed N]
+```
+
+| Argument / option | Required | Default | Description |
+|---|---|---|---|
+| `SPECIES` | yes | | Path to a species parameter JSON file. It doesn't need to be inside a species folder. |
+| `--seed INT` | no | `1` | Random seed. Use the same seed you'll pass to `build`. |
+
+`report` generates exactly the same geometry that `build` would for the same file and seed. That makes it the fast way to tune parameters and budgets.
+
+```bash
+poetry run treegen report examples/example_broadleaf.json --seed 7
+```
+
+```
+example_broadleaf, height 17.94 m, 373 branches, crown side silhouette 81.3 m2
+LOD    triangles   budget    bark   cards  card share  branches   card m2  x silh.  budget  status
+LOD0        9514    12000    5128    4386      46.1%        373     735.2    9.04x       -  within budget
+LOD1        5986     6000    2930    3056      51.1%        366     512.8    6.31x       -  within budget
+LOD2        3000     3000    1666    1334      44.5%        248     222.6    2.74x       -  within budget
+LOD3        1498     1500    1028     470      31.4%        160      78.6    0.97x       -  within budget
+```
+
+The columns are explained in [LOD System](LOD-System#reading-the-report).
+
+`report` exits with `0` even when a row says `OVER BUDGET`. That status is advice. It exits with `1` only when the parameter file is invalid, or when a LOD can't fit its budget even with every branch dropped.
+
+---
+
+## `treegen round-sheet`
+
+Puts each of your renders next to the matching reference render, for visual comparison.
+
+```
+treegen round-sheet --species-dir <folder> --renders <folder> --out <folder>
+```
+
+| Option | Required | Description |
+|---|---|---|
+| `--species-dir PATH` | yes | Species folder. Reference images are read from its `Reference/` subfolder. |
+| `--renders PATH` | yes | Folder of PNG renders, named like the reference images. |
+| `--out PATH` | yes | Folder for the side-by-side PNGs. It is created if missing. |
+
+For every `<renders>/<view>.png` that has a matching `<species-dir>/Reference/<view>.png`, it writes `<out>/<view>.png`, with the reference on the left and the render on the right. Renders without a matching reference are skipped. It prints one `wrote <path>` line per sheet.
+
+```bash
+poetry run treegen round-sheet --species-dir ~/Trees/Oak --renders ~/renders/oak --out ~/renders/oak_sheets
+```
+
+```
+wrote /home/me/renders/oak_sheets/front.png
+wrote /home/me/renders/oak_sheets/side.png
+```
+
+See [Reference Review](Reference-Review) for the image requirements.
+
+---
+
+## Environment variables
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `BLENDER_PATH` | `build` | Blender executable, used when `--blender` is not given. |

@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  push:
+    branches:
+    - main
+
+permissions:
+  contents: write  # For creating tags and releases
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      bump: ${{ steps.bump.outputs.bump }}
+      next: ${{ steps.next.outputs.next }}
+    steps:
+      - name: Read bump keyword from commit message
+        id: bump
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          if [[ "$COMMIT_MESSAGE" =~ ^(MAJOR|MINOR|PATCH)([^A-Za-z0-9_]|$) ]]; then
+            echo "bump=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+            echo "Bump: ${BASH_REMATCH[1]}"
+            exit 0
+          fi
+          echo "bump=" >> "$GITHUB_OUTPUT"
+          echo "Commit message does not start with MAJOR, MINOR or PATCH; no release"
+
+      - name: Read latest release tag
+        id: latest
+        if: steps.bump.outputs.bump != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
+          echo "latest=${latest:-0.0.0}" >> "$GITHUB_OUTPUT"
+          echo "Latest release tag: ${latest:-none, assuming 0.0.0}"
+
+      - name: Compute next version
+        id: next
+        if: steps.bump.outputs.bump != ''
+        env:
+          BUMP: ${{ steps.bump.outputs.bump }}
+          LATEST: ${{ steps.latest.outputs.latest }}
+        run: |
+          if [[ ! "${LATEST#v}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Latest release tag '$LATEST' is not a semantic version"
+            exit 1
+          fi
+          major=${BASH_REMATCH[1]}
+          minor=${BASH_REMATCH[2]}
+          patch=${BASH_REMATCH[3]}
+          case "$BUMP" in
+            MAJOR) major=$((major + 1)); minor=0; patch=0 ;;
+            MINOR) minor=$((minor + 1)); patch=0 ;;
+            PATCH) patch=$((patch + 1)) ;;
+          esac
+          echo "next=${major}.${minor}.${patch}" >> "$GITHUB_OUTPUT"
+          echo "Next version: ${major}.${minor}.${patch}"
+
+  release:
+    needs: version
+    if: needs.version.outputs.bump != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.version.outputs.next }}
+        run: |
+          gh release create "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --generate-notes

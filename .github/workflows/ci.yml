@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches:
+    - main
+  pull_request:
+    branches:
+    - main
+
+permissions:
+  contents: read        # For checkout and comparing commits
+  pull-requests: write  # For creating/updating PR comments
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-poetry
+
+      - name: Run linter
+        run: poetry run ruff check --config=pyproject.toml
+
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-poetry
+
+      - name: Check formatting
+        run: poetry run ruff format --check --config=pyproject.toml
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-poetry
+
+      - name: Run mypy
+        run: poetry run mypy src tests
+
+  tests-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-poetry
+
+      - name: Run unit tests with coverage
+        run: |
+          set -o pipefail
+          poetry run pytest ./tests/unit --cov-report=xml --junitxml=junit.xml --cov-report=term-missing:skip-covered --cov=treegen | tee pytest-coverage.txt
+
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: "coverage"
+          flags: unit
+
+      - name: Upload test results to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: "test_results"
+          flags: unit
+
+  tests-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-poetry
+
+      - name: Run unit tests with coverage
+        run: |
+          set -o pipefail
+          poetry run pytest ./tests/integration --cov-report=xml --junitxml=junit.xml --cov-report=term-missing:skip-covered --cov=treegen | tee pytest-coverage.txt
+
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: "coverage"
+          flags: integration
+
+      - name: Upload test results to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: "test_results"
+          flags: integration
