@@ -19,7 +19,7 @@ GENERATION_TREE_GENERATOR_MODULE = "treegen.services.generation.tree_generator"
 GENERATION_SEED = 42
 
 CLI_SEED = 7
-CLI_BLENDER_EXECUTABLE = "/opt/blender/blender"
+CLI_BLENDER_EXECUTABLE = "\\opt\\blender\\blender"
 ENTRY_SEED = 11
 
 INTEGRATION_EXAMPLE_SPECIES_NAME = "example_broadleaf"

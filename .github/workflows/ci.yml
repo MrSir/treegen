@@ -47,7 +47,7 @@ jobs:
       - name: Run mypy
         run: poetry run mypy src tests
 
-  test:
+  tests-unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -57,7 +57,7 @@ jobs:
       - name: Run unit tests with coverage
         run: |
           set -o pipefail
-          poetry run pytest ./tests --cov-report=xml --junitxml=junit.xml --cov-report=term-missing:skip-covered --cov=treegen | tee pytest-coverage.txt
+          poetry run pytest ./tests/unit --cov-report=xml --junitxml=junit.xml --cov-report=term-missing:skip-covered --cov=treegen | tee pytest-coverage.txt
 
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v5
@@ -72,3 +72,29 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           report_type: "test_results"
           flags: unit
+
+  tests-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-poetry
+
+      - name: Run unit tests with coverage
+        run: |
+          set -o pipefail
+          poetry run pytest ./tests/integration --cov-report=xml --junitxml=junit.xml --cov-report=term-missing:skip-covered --cov=treegen | tee pytest-coverage.txt
+
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: "coverage"
+          flags: integration
+
+      - name: Upload test results to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: "test_results"
+          flags: integration
