@@ -154,11 +154,11 @@ Example `cards_atlas.json` written by `AtlasLayoutWriter`:
 
 ## Python version constraints
 
-| Environment | Python | What runs there |
-|---|---|---|
-| Poetry | 3.14 | `cli/`, `services/`, tests |
-| Blender | 3.11 | `blender/`, `services/` |
-| Unreal | 3.11 | `services/` (for engine-side tooling) |
+| Environment | Python  | What runs there |
+|---|---------|---|
+| Poetry | 3.14    | `cli/`, `services/`, tests |
+| Blender | 3.13.13 | `blender/`, `services/` |
+| Unreal | 3.11.8  | `services/` (for engine-side tooling) |
 
 All code in `services/` and `blender/` therefore stays **3.11-compatible**: no `type X = …` statements and no PEP 695 generics. ruff and mypy target 3.11 to enforce this.
 
