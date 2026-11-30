@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "treegen"
-version = "0.1.0"
+version = "0.1.1"
 description = ""
 authors = [
     "Mitko Toshev <mr.sir88@gmail.com>"

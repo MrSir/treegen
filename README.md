@@ -1,7 +1,7 @@
 # treegen
 
-[![codecov](https://codecov.io/gh/MrSir/treegen/graph/badge.svg?token=0XDAFYJDAI&flag=unit)](https://codecov.io/gh/MrSir/treegen)
-[![codecov](https://codecov.io/gh/MrSir/treegen/graph/badge.svg?token=0XDAFYJDAI&flag=integration)](https://codecov.io/gh/MrSir/treegen)
+[![codecov](https://codecov.io/gh/MrSir/treegen/graph/badge.svg?token=0XDAFYJDAI&flag=unit&label=unit)](https://codecov.io/gh/MrSir/treegen)
+[![codecov](https://codecov.io/gh/MrSir/treegen/graph/badge.svg?token=0XDAFYJDAI&flag=integration&label=integration)](https://codecov.io/gh/MrSir/treegen)
 
 Generates low-poly trees from a species parameter file: trunk and branch tubes, leaf cards, four LODs within triangle budgets, and a billboard. Exports FBX through headless Blender.
 
