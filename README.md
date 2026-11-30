@@ -3,7 +3,7 @@
 ![unit](https://img.shields.io/codecov/c/github/MrSir/treegen?token=0XDAFYJDAI&flag=unit&label=unit)
 ![integration](https://img.shields.io/codecov/c/github/MrSir/treegen?token=0XDAFYJDAI&flag=integration&label=integration)
 
-Generates low-poly trees from a species parameter file: trunk and branch tubes, leaf cards, four LODs within triangle budgets, and a billboard. Exports FBX through headless Blender.
+Generates low-poly trees from a species parameter file: trunk and branch tubes, leaf cards, four LODs within triangle budgets, and a billboard. Exports FBX through headless Blender. 
 
 ## Install
 Python 3.14 and Poetry:
