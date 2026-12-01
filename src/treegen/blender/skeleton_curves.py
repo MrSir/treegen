@@ -1,9 +1,6 @@
 from typing import Any
 
-import bpy
-from mathutils import Vector
-
-from treegen.blender.scene_collections import SceneCollections
+from treegen.blender.scene_collections import SceneCollections, create_scene_collections
 from treegen.constants import (
     BRANCH_CURVE_PREFIX,
     CURVE_BEVEL_DEPTH,
@@ -25,18 +22,20 @@ from treegen.services.skeleton.skeleton_serialization import SkeletonFormatError
 
 
 class SkeletonCurves:
-    def __init__(self, collections: SceneCollections, reader: SkeletonReader) -> None:
+    def __init__(self, bpy: Any, vector: Any, collections: SceneCollections, reader: SkeletonReader) -> None:
+        self._bpy = bpy
+        self._vector = vector
         self._collections = collections
         self._reader = reader
 
-    def write(self, skeleton: BranchSkeleton) -> bpy.types.Collection:
+    def write(self, skeleton: BranchSkeleton) -> Any:
         collection = self._collections.fresh(SKELETON_COLLECTION)
         for branch in skeleton.branches():
             collection.objects.link(self._branch_object(skeleton, branch))
         return collection
 
     def read(self) -> BranchSkeleton:
-        collection = bpy.data.collections.get(SKELETON_COLLECTION)
+        collection = self._bpy.data.collections.get(SKELETON_COLLECTION)
         if collection is None:
             raise SkeletonFormatError(f"collection {SKELETON_COLLECTION} not found in the .blend")
         nodes: dict[int, dict[str, Any]] = {}
@@ -46,10 +45,9 @@ class SkeletonCurves:
             nodes.update(self._branch_nodes(curve_object))
         return self._reader.read({SKELETON_NODES_KEY: self._ordered_nodes(nodes)})
 
-    @staticmethod
-    def _branch_object(skeleton: BranchSkeleton, branch: Branch) -> bpy.types.Object:
+    def _branch_object(self, skeleton: BranchSkeleton, branch: Branch) -> Any:
         name = f"{BRANCH_CURVE_PREFIX}{branch.identifier:05d}"
-        curve = bpy.data.curves.new(name, "CURVE")
+        curve = self._bpy.data.curves.new(name, "CURVE")
         curve.dimensions = "3D"
         curve.bevel_depth = CURVE_BEVEL_DEPTH
         curve.bevel_resolution = CURVE_BEVEL_RESOLUTION
@@ -60,14 +58,13 @@ class SkeletonCurves:
             node = skeleton.nodes[index]
             point.co = (*node.position, 1.0)
             point.radius = node.radius
-        curve_object = bpy.data.objects.new(name, curve)
+        curve_object = self._bpy.data.objects.new(name, curve)
         curve_object[CURVE_NODES_PROPERTY] = list(branch.node_indices)
         curve_object[CURVE_PARENT_PROPERTY] = skeleton.nodes[branch.node_indices[0]].parent
         curve_object[CURVE_LEVEL_PROPERTY] = branch.level
         return curve_object
 
-    @staticmethod
-    def _branch_nodes(curve_object: bpy.types.Object) -> dict[int, dict[str, Any]]:
+    def _branch_nodes(self, curve_object: Any) -> dict[int, dict[str, Any]]:
         indices = [int(index) for index in curve_object[CURVE_NODES_PROPERTY]]
         if curve_object.type != "CURVE" or len(curve_object.data.splines) != 1:
             raise SkeletonFormatError(f"{curve_object.name}: needs to be a curve with exactly one spline")
@@ -80,7 +77,7 @@ class SkeletonCurves:
         parents = [int(curve_object[CURVE_PARENT_PROPERTY])] + indices[:-1]
         return {
             index: {
-                SKELETON_POSITION_KEY: tuple(curve_object.matrix_world @ Vector(point.co[:3])),
+                SKELETON_POSITION_KEY: tuple(curve_object.matrix_world @ self._vector(point.co[:3])),
                 SKELETON_RADIUS_KEY: point.radius,
                 SKELETON_PARENT_KEY: parent,
                 SKELETON_LEVEL_KEY: int(curve_object[CURVE_LEVEL_PROPERTY]),
@@ -106,3 +103,10 @@ class SkeletonCurves:
             ordered[parent][SKELETON_POSITION_KEY],
             node[SKELETON_POSITION_KEY],
         )
+
+
+def create_skeleton_curves() -> SkeletonCurves:
+    import bpy
+    from mathutils import Vector
+
+    return SkeletonCurves(bpy, Vector, create_scene_collections(), SkeletonReader())

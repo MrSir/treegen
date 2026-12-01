@@ -15,14 +15,14 @@ From the game repository root:
 ```bash
 git submodule add <treegen repository url> tools/treegen
 git submodule update --init
-poetry -C tools/treegen install
+poetry -P tools/treegen install
 ```
 
 Teammates cloning the game repository run:
 
 ```bash
 git clone --recurse-submodules <game repository url>
-poetry -C tools/treegen install
+poetry -P tools/treegen install
 ```
 
 ## Suggested layout
@@ -54,11 +54,11 @@ Any layout works, because you pass `--species-dir`.
 ```bash
 export BLENDER_PATH=/path/to/blender
 
-poetry -C tools/treegen run treegen report Art/Trees/Oak/oak.json
-poetry -C tools/treegen run treegen build --species-dir Art/Trees/Oak --seed 7
+poetry -P tools/treegen run treegen report Art/Trees/Oak/oak.json
+poetry -P tools/treegen run treegen build --species-dir Art/Trees/Oak --seed 7
 ```
 
-Relative paths are resolved against your current directory. The species folder is turned into an absolute path before Blender starts.
+`-P` (`--project`, Poetry 2.0+) runs treegen's environment without leaving your current directory, so relative paths are resolved against it. `-C` would change the working directory to `tools/treegen` as well. The species folder is turned into an absolute path before Blender starts.
 
 ### Building every species
 
@@ -68,8 +68,8 @@ A small script in the game repository can rebuild all trees. In bash:
 #!/usr/bin/env bash
 set -euo pipefail
 for species in Art/Trees/*/; do
-  poetry -C tools/treegen run treegen build --species-dir "$species" --from-blend \
-    || poetry -C tools/treegen run treegen build --species-dir "$species"
+  poetry -P tools/treegen run treegen build --species-dir "$species" --from-blend \
+    || poetry -P tools/treegen run treegen build --species-dir "$species"
 done
 ```
 
@@ -83,10 +83,10 @@ A stricter version that pins one seed per species could read the seeds from a fi
 
 ```yaml
 - run: pipx install poetry
-- run: poetry -C tools/treegen install
+- run: poetry -P tools/treegen install
 - run: |
     for f in Art/Trees/*/*.json; do
-      poetry -C tools/treegen run treegen report "$f" | tee -a tree-report.txt
+      poetry -P tools/treegen run treegen report "$f" | tee -a tree-report.txt
     done
 ```
 

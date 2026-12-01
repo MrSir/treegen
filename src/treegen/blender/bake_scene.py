@@ -1,7 +1,5 @@
 from pathlib import Path
-
-import bpy
-from mathutils import Vector
+from typing import Any
 
 from treegen.constants import (
     BAKE_SCENE_NAME,
@@ -17,12 +15,14 @@ from treegen.services.meshing.billboard_mesher import BillboardFrame
 
 
 class BakeScene:
-    def __init__(self, target_object: bpy.types.Object, frame: BillboardFrame) -> None:
+    def __init__(self, bpy: Any, vector: Any, target_object: Any, frame: BillboardFrame) -> None:
+        self._bpy = bpy
+        self._vector = vector
         self._frame = frame
-        self._scene = bpy.data.scenes.new(BAKE_SCENE_NAME)
+        self._scene = self._bpy.data.scenes.new(BAKE_SCENE_NAME)
         self._scene.collection.objects.link(target_object)
         self._camera = self._create_camera()
-        self._world = bpy.data.worlds.new(BAKE_SCENE_NAME)
+        self._world = self._bpy.data.worlds.new(BAKE_SCENE_NAME)
         self._scene.world = self._world
         self._configure_render()
 
@@ -32,21 +32,21 @@ class BakeScene:
         render.film_transparent = film_transparent
         self._scene.view_settings.view_transform = view_transform
         render.filepath = str(path)
-        bpy.ops.render.render(write_still=True, scene=self._scene.name)
+        self._bpy.ops.render.render(write_still=True, scene=self._scene.name)
         return path
 
     def close(self) -> None:
         camera_data = self._camera.data
-        bpy.data.batch_remove([self._scene, self._camera, camera_data, self._world])
+        self._bpy.data.batch_remove([self._scene, self._camera, camera_data, self._world])
 
-    def _create_camera(self) -> bpy.types.Object:
-        camera_data = bpy.data.cameras.new(BAKE_SCENE_NAME)
+    def _create_camera(self) -> Any:
+        camera_data = self._bpy.data.cameras.new(BAKE_SCENE_NAME)
         camera_data.type = "ORTHO"
         camera_data.sensor_fit = "AUTO"
         camera_data.ortho_scale = max(2.0 * self._frame.radius, self._frame.height)
         camera_data.clip_start = 0.01
         camera_data.clip_end = 2.0 * self._distance()
-        camera = bpy.data.objects.new(BAKE_SCENE_NAME, camera_data)
+        camera = self._bpy.data.objects.new(BAKE_SCENE_NAME, camera_data)
         self._scene.collection.objects.link(camera)
         self._scene.camera = camera
         return camera
@@ -77,14 +77,14 @@ class BakeScene:
             if node.type == "BACKGROUND":
                 node.inputs["Color"].default_value = colour
 
-    def _set_pixel_aspect(self, render: bpy.types.RenderSettings) -> None:
+    def _set_pixel_aspect(self, render: Any) -> None:
         ratio = (2.0 * self._frame.radius / self._frame.height) / (render.resolution_x / render.resolution_y)
         render.pixel_aspect_x = max(ratio, 1.0)
         render.pixel_aspect_y = max(1.0 / ratio, 1.0)
 
     def _aim(self, view_direction: Vector3) -> None:
-        direction = Vector(view_direction)
-        self._camera.location = Vector(self._frame.centre()) - direction * self._distance()
+        direction = self._vector(view_direction)
+        self._camera.location = self._vector(self._frame.centre()) - direction * self._distance()
         self._camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
     def _distance(self) -> float:

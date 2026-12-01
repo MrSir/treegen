@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -5,7 +6,12 @@ import pytest_mock
 
 import treegen.blender
 from tests.constants import BUILD_BLENDER_EXECUTABLE, BUILD_ENTRY_SCRIPT, BUILD_SEED
-from treegen.services.build.blender_launcher import BlenderLauncher, create_blender_launcher, run_command
+from treegen.services.build.blender_launcher import (
+    BlenderLauncher,
+    BlenderLaunchError,
+    create_blender_launcher,
+    run_command,
+)
 from treegen.services.build.build_request import BuildRequest
 from treegen.services.species.species_folder import SpeciesFolder
 
@@ -31,6 +37,36 @@ def test_launch(build_request: BuildRequest, mocker: pytest_mock.MockerFixture) 
 
     assert 5 == BlenderLauncher(Path(BUILD_ENTRY_SCRIPT), runner).launch(blender, build_request)
 
+    command.assert_called_once_with(blender, build_request)
+    runner.assert_called_once_with(["blender"])
+
+
+def test_launch_rejects_a_missing_blender_path(build_request: BuildRequest, mocker: pytest_mock.MockerFixture) -> None:
+    runner = mocker.MagicMock()
+    command = mocker.patch(f"{LAUNCHER}.command")
+
+    with pytest.raises(BlenderLaunchError, match="Blender executable not set: pass --blender or set BLENDER_PATH"):
+        BlenderLauncher(Path(BUILD_ENTRY_SCRIPT), runner).launch(None, build_request)
+
+    command.assert_not_called()
+    runner.assert_not_called()
+
+
+def test_launch_reports_a_blender_that_cannot_start(
+    build_request: BuildRequest,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    error = FileNotFoundError(2, "No such file or directory")
+    runner = mocker.MagicMock(side_effect=error)
+    command = mocker.patch(f"{LAUNCHER}.command", return_value=["blender"])
+    blender = Path(BUILD_BLENDER_EXECUTABLE)
+
+    with pytest.raises(
+        BlenderLaunchError, match=re.escape(f"cannot start Blender {blender}: No such file or directory")
+    ) as raised:
+        BlenderLauncher(Path(BUILD_ENTRY_SCRIPT), runner).launch(blender, build_request)
+
+    assert error is raised.value.__cause__
     command.assert_called_once_with(blender, build_request)
     runner.assert_called_once_with(["blender"])
 

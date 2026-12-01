@@ -2,10 +2,19 @@ import subprocess
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from treegen.constants import ARGUMENT_SEPARATOR, BLENDER_BACKGROUND_ARGUMENTS, BLENDER_ENTRY_SCRIPT
+from treegen.constants import (
+    ARGUMENT_SEPARATOR,
+    BLENDER_BACKGROUND_ARGUMENTS,
+    BLENDER_ENTRY_SCRIPT,
+    BLENDER_PATH_ENVIRONMENT_VARIABLE,
+)
 from treegen.services.build.build_request import BuildRequest
 
 CommandRunner = Callable[[Sequence[str]], int]
+
+
+class BlenderLaunchError(RuntimeError):
+    pass
 
 
 def run_command(command: Sequence[str]) -> int:
@@ -17,8 +26,15 @@ class BlenderLauncher:
         self._entry_script = entry_script
         self._runner = runner
 
-    def launch(self, blender: Path, request: BuildRequest) -> int:
-        return self._runner(self.command(blender, request))
+    def launch(self, blender: Path | None, request: BuildRequest) -> int:
+        if blender is None:
+            raise BlenderLaunchError(
+                f"Blender executable not set: pass --blender or set {BLENDER_PATH_ENVIRONMENT_VARIABLE}",
+            )
+        try:
+            return self._runner(self.command(blender, request))
+        except OSError as error:
+            raise BlenderLaunchError(f"cannot start Blender {blender}: {error.strerror}") from error
 
     def command(self, blender: Path, request: BuildRequest) -> list[str]:
         return [

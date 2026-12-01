@@ -37,6 +37,8 @@ Steps 1–5 are pure Python in `services/` and don't depend on Blender. `treegen
 - `--python-exit-code 1`: a Python exception makes Blender exit with code 1.
 - Everything after `--` is passed to treegen's script.
 
+The executable comes from `--blender` or `BLENDER_PATH`. If neither is set, or the executable can't be started, `treegen build` prints `error: …` and exits with 1 without running anything.
+
 `entry.py` puts `src/` at the front of `sys.path`, because Blender's Python can't see the Poetry environment. It then validates the arguments again and runs the build command. Known errors (bad parameters, a budget that can't be met, a broken skeleton in the `.blend`) are printed as `error: …` and give exit code 1.
 
 ## 1. Read the parameters

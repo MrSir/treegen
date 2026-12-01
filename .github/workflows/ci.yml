@@ -25,7 +25,7 @@ jobs:
       - uses: ./.github/actions/setup-poetry
 
       - name: Run linter
-        run: poetry run ruff check --config=pyproject.toml
+        run: poetry run ruff check
 
   format:
     runs-on: ubuntu-latest
@@ -35,7 +35,7 @@ jobs:
       - uses: ./.github/actions/setup-poetry
 
       - name: Check formatting
-        run: poetry run ruff format --check --config=pyproject.toml
+        run: poetry run ruff format --check
 
   typecheck:
     runs-on: ubuntu-latest
@@ -45,8 +45,7 @@ jobs:
       - uses: ./.github/actions/setup-poetry
 
       - name: Run mypy
-        run: poetry run mypy src tests
-
+        run: poetry run mypy
   tests-unit:
     runs-on: ubuntu-latest
     steps:

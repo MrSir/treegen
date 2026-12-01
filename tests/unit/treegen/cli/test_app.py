@@ -7,6 +7,8 @@ from typer.testing import CliRunner
 
 from tests.constants import CLI_BLENDER_EXECUTABLE, CLI_SEED
 from treegen.cli.app import app, fail
+from treegen.constants import BLENDER_PATH_ENVIRONMENT_VARIABLE, ERROR_EXIT_CODE
+from treegen.services.build.blender_launcher import BlenderLaunchError
 from treegen.services.build.build_request import BuildRequestError
 from treegen.services.imaging.png_reader import PngReadError
 from treegen.services.imaging.side_by_side import SideBySideError
@@ -75,6 +77,46 @@ def test_build_reads_blender_from_environment(
 
     assert 0 == result.exit_code
     validator_class.return_value.validate.assert_called_once_with(tmp_path, 1, False)
+    create_launcher.return_value.launch.assert_called_once_with(
+        Path(CLI_BLENDER_EXECUTABLE),
+        validator_class.return_value.validate.return_value,
+    )
+
+
+def test_build_passes_no_blender_path_to_the_launcher(
+    runner: CliRunner,
+    tmp_path: Path,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    validator_class = mocker.patch(f"{APP}.BuildRequestValidator")
+    create_launcher = mocker.patch(f"{APP}.create_blender_launcher")
+    create_launcher.return_value.launch.return_value = 0
+
+    result = runner.invoke(
+        app,
+        ["build", "--species-dir", str(tmp_path)],
+        env={BLENDER_PATH_ENVIRONMENT_VARIABLE: None},
+    )
+
+    assert 0 == result.exit_code
+    create_launcher.return_value.launch.assert_called_once_with(
+        None,
+        validator_class.return_value.validate.return_value,
+    )
+
+
+def test_build_reports_launch_error(runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture) -> None:
+    validator_class = mocker.patch(f"{APP}.BuildRequestValidator")
+    create_launcher = mocker.patch(f"{APP}.create_blender_launcher")
+    create_launcher.return_value.launch.side_effect = BlenderLaunchError("cannot start Blender blender: not found")
+
+    result = runner.invoke(
+        app,
+        ["build", "--species-dir", str(tmp_path), "--blender", CLI_BLENDER_EXECUTABLE],
+    )
+
+    assert ERROR_EXIT_CODE == result.exit_code
+    assert "error: cannot start Blender blender: not found\n" == result.stderr
     create_launcher.return_value.launch.assert_called_once_with(
         Path(CLI_BLENDER_EXECUTABLE),
         validator_class.return_value.validate.return_value,

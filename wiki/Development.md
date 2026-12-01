@@ -37,6 +37,12 @@ With coverage:
 poetry run pytest tests --cov=treegen --cov-report=term-missing:skip-covered
 ```
 
+On Windows, pytest may fail to use its default temp folder. Point it at a private one:
+
+```powershell
+poetry run pytest tests -p no:cacheprovider --basetemp="$env:TEMP\treegen-pytest"
+```
+
 ### Tool configuration (`pyproject.toml`)
 
 - **ruff:** targets `py311`, line length 120, preview mode. Rules: `E F I W ARG A COM C4 PIE T20 PT`. `print` is allowed in `blender/`, and `entry.py` may import after its `sys.path` edit.
@@ -50,24 +56,39 @@ The 3.11 targets matter. `services/` and `blender/` also run in Blender's 3.13.1
 ```
 tests/
   constants.py              test-only constants (separate from src constants)
+  conftest.py               keeps tests/blender out of normal pytest runs
   unit/treegen/…            mirrors src/treegen; collaborators are mocked
   integration/treegen/…     mirrors src/treegen; only the lowest level is mocked
+  blender/…                 headless-Blender smoke tests + run_blender_tests.py
 ```
 
-Both trees mirror `src/treegen`. The repository currently has unit tests only (563 at the time of writing). The `integration/` tree is the place for new integration tests.
+`poetry run pytest tests` runs the unit and integration trees, which cover all of `src/treegen`, `blender/` included. The `blender/` adapters take `bpy`, `mathutils.Vector`, `numpy`, `tempfile` and their collaborators through their constructors, so their tests pass a `mocker.MagicMock` for each. None of these tests need Blender.
 
 Fixtures are shared through `conftest.py` files in the test folders, for example `tests/unit/treegen/services/lod/conftest.py`. Look for an existing fixture before you write a new one.
 
 Tests use only this repository's data, such as `examples/example_broadleaf.json` and fixtures under `tests/`, and never a game's data.
 
-The `blender/` package is smoke-tested inside headless Blender. Those tests import `bpy` and only run there, so `poetry run pytest` can't collect them. One way to run them:
+### Blender smoke tests
+
+`tests/blender/` is a deliberately small smoke layer of six tests that run inside headless Blender against the real `bpy`: an end-to-end build of the example species, two `--from-blend` round trips, FBX export, the billboard bake and the textured LOD view file. `tests/conftest.py` skips the folder unless `bpy` is importable, so `poetry run pytest tests` never collects it. Keep the layer small; new adapter coverage goes in the unit and integration trees.
+
+Install pytest for Blender's bundled Python into a folder of your choice, then run the runner script inside Blender from the repository root:
 
 ```bash
-/path/to/blender -b --factory-startup --python-exit-code 1 --python-expr \
-  "import sys, pytest; sys.path[:0] = ['src', 'tests']; sys.exit(pytest.main(['tests/…/blender']))"
+/path/to/blender/<version>/python/bin/python -m pip install --target /tmp/blender-site pytest
+/path/to/blender -b --factory-startup --python-exit-code 1 \
+  --python tests/blender/run_blender_tests.py -- --site-packages /tmp/blender-site
 ```
 
-This needs `pytest` and `pytest-mock` to be importable from Blender's Python.
+`run_blender_tests.py` options, all after `--`:
+
+| Option | Meaning |
+|---|---|
+| `--site-packages DIR` | Folder with pytest installed for Blender's Python. Added to `sys.path`. |
+| `--basetemp DIR` | Folder for pytest's temporary files. |
+| `--junitxml FILE` | Write a JUnit report. |
+
+The runner turns every `DeprecationWarning` into an error, so a Blender API deprecation fails the run.
 
 ### Test style rules
 
@@ -130,18 +151,26 @@ These come from `CLAUDE.md` and apply to production and test code alike:
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes and pull requests to `main`, as four parallel jobs:
+`.github/workflows/ci.yml` runs on pushes and pull requests to `main`, as five parallel jobs:
 
 | Job | Command |
 |---|---|
 | `lint` | `poetry run ruff check --config=pyproject.toml` |
 | `format` | `poetry run ruff format --check --config=pyproject.toml` |
 | `typecheck` | `poetry run mypy src tests` |
-| `test` | `poetry run pytest ./tests --cov=treegen …`, then upload coverage and test results to Codecov |
+| `tests-unit` | `poetry run pytest ./tests/unit --cov=treegen …`, then upload coverage and test results to Codecov with the `unit` flag |
+| `tests-integration` | `poetry run pytest ./tests/integration --cov=treegen …`, then upload with the `integration` flag |
+
+CI doesn't run the Blender smoke tests.
 
 Every job uses the composite action `.github/actions/setup-poetry`. It installs Python 3.14 and Poetry 2.3.3, restores `.venv` from a cache keyed on `poetry.lock` and `pyproject.toml`, and runs `poetry install` on a cache miss.
 
 The Codecov uploads need a `CODECOV_TOKEN` repository secret.
+
+Two more workflows run on pushes to `main`:
+
+- `release.yml` creates a GitHub release when the head commit message starts with `MAJOR`, `MINOR` or `PATCH`, bumping that part of the latest release tag.
+- `wiki.yml` copies `wiki/` to the repository's GitHub wiki when `wiki/` changes.
 
 ## Working on the Blender side
 
@@ -152,6 +181,8 @@ The Codecov uploads need a `CODECOV_TOKEN` repository secret.
   ```
   Without `-b`, Blender stays open after the build, so you can inspect the scene. Note that `<Species>.blend` and the LOD view file are saved as usual.
 - Keep `bpy` calls in small adapter classes and pass them pure data from `services/`. Anything testable without Blender belongs in `services/`.
+- An adapter takes `bpy`, `mathutils.Vector`, `numpy`, `tempfile` and its collaborators through its constructor, typed `Any` where the module has no stubs. Only its `create_*` factory imports the real modules, inside the function.
+- Use only Blender 5.0+ API. Don't use `Material.use_nodes` (deprecated in 5.0, removed in 6.0); a material always has a `node_tree`.
 
 ## Contributing
 
