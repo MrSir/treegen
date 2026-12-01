@@ -7,13 +7,15 @@ poetry run treegen --help
 poetry run treegen <command> --help
 ```
 
-From another folder, for example a game repository that holds treegen as a submodule, use Poetry's `-C` option:
+From another folder, for example a game repository that holds treegen as a submodule, use Poetry's `-P` (`--project`) option:
 
 ```bash
-poetry -C tools/treegen run treegen report Trees/Oak/oak.json
+poetry -P tools/treegen run treegen report Trees/Oak/oak.json
 ```
 
-All commands exit with `0` on success and `1` on error. Errors are printed to stderr as `error: <message>`. See [Troubleshooting](Troubleshooting) for the messages.
+`-P` keeps your current directory, so relative paths work as typed. Don't use `-C` (`--directory`) here: it also changes the working directory to the treegen folder, and relative paths then point inside it.
+
+All commands exit with `0` on success and `1` on error. Errors are printed to stderr as `error: <message>`. See [Troubleshooting](Troubleshooting) for the messages. Typer's own usage errors, such as a missing required option or an unknown option, print a usage box instead and exit with `2`.
 
 ---
 
@@ -22,20 +24,20 @@ All commands exit with `0` on success and `1` on error. Errors are printed to st
 Generates the tree and writes every asset, using headless Blender.
 
 ```
-treegen build --species-dir <folder> --blender <executable> [--seed N] [--from-blend]
+treegen build --species-dir <folder> [--blender <executable>] [--seed N] [--from-blend]
 ```
 
 | Option | Required | Default | Description |
 |---|---|---|---|
 | `--species-dir PATH` | yes | | Species folder. It must contain `<folder name in lower case>.json`. |
-| `--blender PATH` | yes | `$BLENDER_PATH` | Blender executable. It can come from the `BLENDER_PATH` environment variable instead. |
+| `--blender PATH` | see description | `$BLENDER_PATH` | Blender 5.0+ executable. Optional on the command line, but the build fails with `error: Blender executable not set: …` when neither `--blender` nor `BLENDER_PATH` gives one. |
 | `--seed INT` | no | `1` | Random seed for the tree shape and card placement. Must be within `0..2147483647`. Ignored with `--from-blend`. |
-| `--from-blend` | no | off | Rebuild from the skeleton curves and seed saved in `<Species>.blend` instead of generating a new skeleton. |
+| `--from-blend` / `--no-from-blend` | no | `--no-from-blend` | Rebuild from the skeleton curves and seed saved in `<Species>.blend` instead of generating a new skeleton. |
 
 ### What it does
 
-1. Checks the arguments in the Poetry environment: the folder exists, the parameter file exists, the `.blend` exists if you passed `--from-blend`, and the seed is in range.
-2. Starts Blender:
+1. Checks the arguments in the Poetry environment: the folder exists, the parameter file exists, the `.blend` exists if you passed `--from-blend`, and the seed is in range. A failed check prints `error: …` and exits with `1` before Blender starts.
+2. Starts Blender. If no executable is set, or it can't be started (wrong path, not an executable), it prints `error: …` and exits with `1`:
    ```
    <blender> -b --factory-startup --python-exit-code 1 --python <treegen>/src/treegen/blender/entry.py -- --species-dir <abs folder> --seed N [--from-blend]
    ```

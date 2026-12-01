@@ -5,7 +5,7 @@ This page is for people who work on treegen itself. For using it, start at [Home
 ## Design goals
 
 - **Pure core.** All generation logic is plain Python with no third-party dependencies. It runs in the Poetry environment (3.14), in Blender's bundled Python (3.11), and in Unreal's bundled Python.
-- **Blender only at the edge.** Only the `blender/` package imports `bpy`, `mathutils` or `numpy`. Everything Blender does (mesh objects, rendering, FBX export) is a thin adapter around data the core produced.
+- **Blender only at the edge.** Only the `blender/` package uses `bpy`, `mathutils` or `numpy`. Everything Blender does (mesh objects, rendering, FBX export) is a thin adapter around data the core produced. Each adapter receives `bpy`, `mathutils.Vector`, `numpy`, `tempfile` and its collaborators through its constructor, and only its `create_*` factory imports the real modules, inside the function. So every `treegen.blender` module imports without Blender, and the adapters are unit-tested with a mocked `bpy`.
 - **Thin CLI.** The `cli/` package parses arguments and calls services. It holds no logic.
 - **Deterministic.** The same file and seed always give the same tree.
 - **Generic.** No game-specific numbers or paths. Generic constants live in `constants.py`, and species-specific numbers live in the game's species files.
@@ -46,8 +46,11 @@ src/treegen/
     blend_file.py           reset / open / save .blend
 examples/                   generic sample species
 tests/
+  constants.py              test-only constants
+  conftest.py               keeps tests/blender out of normal pytest runs
   unit/treegen/             mirrors src/treegen
   integration/treegen/      mirrors src/treegen
+  blender/                  headless-Blender smoke tests + run_blender_tests.py
 ```
 
 ## Dependency direction
@@ -79,7 +82,7 @@ The code follows a few consistent patterns:
   ```
 
 - **Protocols for strategies:** `BranchDropOrder` (thinnest-first, height-spread) and `PartAreaMeasure`.
-- **Typed errors** that the CLI and `entry.py` turn into `error: …` and exit code 1: `SpeciesParameterError`, `BuildRequestError`, `LodBudgetError`, `SkeletonFormatError`, `PngReadError`, `SideBySideError`.
+- **Typed errors** that the CLI and `entry.py` turn into `error: …` and exit code 1: `SpeciesParameterError`, `BuildRequestError`, `BlenderLaunchError`, `LodBudgetError`, `SkeletonFormatError`, `PngReadError`, `SideBySideError`.
 
 ## Main data flow
 
@@ -175,4 +178,4 @@ All code in `services/` and `blender/` therefore stays **3.11-compatible**: no `
 
 ### Adding an output
 
-Add a `blender/` adapter class that takes its collaborators in its constructor. Wire it in `create_build_tree_command()` and call it from `BuildTreeCommand.run`. Keep any computation that doesn't need `bpy` in `services/`.
+Add a `blender/` adapter class that takes `bpy` (and any other Blender module) and its collaborators in its constructor, with a `create_*` factory that imports the real modules inside the function. Wire it in `create_build_tree_command()` and call it from `BuildTreeCommand.run`. Keep any computation that doesn't need `bpy` in `services/`. Unit-test the adapter with a mocked `bpy`; don't add a test to the `tests/blender/` smoke layer for it.

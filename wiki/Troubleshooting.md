@@ -1,6 +1,6 @@
 # Troubleshooting
 
-treegen prints the errors it expects as `error: <message>` on stderr and exits with code 1. Find your message below. Unexpected problems, such as a JSON syntax error or a crash inside Blender, show a Python traceback instead.
+treegen prints the errors it expects as `error: <message>` on stderr and exits with code 1. Find your message below. Typer's usage errors, such as `Missing option '--species-dir'`, show a usage box and exit with code 2. Unexpected problems, such as a JSON syntax error, a `report` file that doesn't exist, or a crash inside Blender, show a Python traceback instead.
 
 ## Build arguments
 
@@ -10,7 +10,8 @@ treegen prints the errors it expects as `error: <message>` on stderr and exits w
 | `species parameter file not found: /…/Oak/oak.json` | The JSON file isn't named after the folder in lower case. | Rename it, for example `Oak/Oak.json` to `Oak/oak.json`, or `Oak/example_broadleaf.json` to `Oak/oak.json`. |
 | `species .blend not found for --from-blend: /…/Oak/Oak.blend` | No fresh build has been run yet. | Run `build` once without `--from-blend`. |
 | `seed -1 must be within 0..2147483647` | The seed is out of range. | Use a non-negative 31-bit integer. |
-| `Missing option '--blender'` | Neither `--blender` nor `BLENDER_PATH` is set. | See [Installation](Installation#tell-treegen-where-blender-is). |
+| `Blender executable not set: pass --blender or set BLENDER_PATH` | Neither `--blender` nor `BLENDER_PATH` is set. | See [Installation](Installation#tell-treegen-where-blender-is). |
+| `cannot start Blender /…/blender: <reason>` | The path doesn't exist, or isn't an executable (for example the macOS app bundle or a folder). | Point at the executable itself. macOS: `/Applications/Blender.app/Contents/MacOS/Blender`. Windows: `…\blender.exe`. |
 
 ## Species parameters
 
@@ -62,7 +63,6 @@ See [LOD System › Cards vanish on low LODs](LOD-System#cards-vanish-on-low-lod
 |---|---|---|
 | Blender exits at once with a Python traceback that mentions `BLENDER_EEVEE` | Blender is older than 5.0. | Install Blender 5.0 or newer. See [Installation](Installation#blender). |
 | `AttributeError` on `surface_render_method` or `normals_split_custom_set_from_vertices` | Blender is too old. | As above. |
-| `Permission denied` / `Exec format error` | `--blender` points at the app bundle or a folder, not at the executable. | macOS: `/Applications/Blender.app/Contents/MacOS/Blender`. Windows: `…\blender.exe`. |
 | `ModuleNotFoundError: No module named 'treegen'` inside Blender | `entry.py` was copied or moved out of the source tree. | Run it in place from `src/treegen/blender/entry.py`. It finds the package relative to its own location. |
 | The build is slow | The billboard is rendered with EEVEE, four renders at 32 samples. Headless EEVEE needs a GPU or a working OpenGL/Vulkan driver. | Use a machine with a GPU. On headless Linux servers, make sure Blender can create a GPU context. |
 | On Linux CI: `Unable to open a display` or EEVEE errors | No GPU context. | Run on a runner with a GPU, or run `report` only in CI (it needs no Blender). |

@@ -75,7 +75,7 @@ Download Blender from [blender.org](https://www.blender.org/download/). You don'
 
 ### Blender
 
-treegen needs **Blender 5.0 or newer**. The billboard bake selects the render engine by the id `BLENDER_EEVEE`. Blender 5.0 introduced that id. Blender 4.2 to 4.5 call the same engine `BLENDER_EEVEE_NEXT`, so the bake fails on those versions. The build also uses other recent Blender API calls: `Material.surface_render_method`, and custom split normals that don't need auto smooth.
+treegen needs **Blender 5.0 or newer**. The billboard bake selects the render engine by the id `BLENDER_EEVEE`. Blender 5.0 introduced that id. Blender 4.2 to 4.5 call the same engine `BLENDER_EEVEE_NEXT`, so the bake fails on those versions. The build also uses other recent Blender API calls: `Material.surface_render_method`, and custom split normals that don't need auto smooth. It doesn't use `Material.use_nodes`, which is deprecated in 5.0 and removed in 6.0.
 
 Blender's bundled Python (3.13.13) runs treegen's code directly from the source tree. treegen adds its own `src/` folder to Blender's `sys.path`, so you don't need to install anything into Blender's Python. Blender already ships with NumPy, which the build uses to compose the billboard textures.
 
@@ -100,7 +100,7 @@ export BLENDER_PATH=/opt/blender/blender
 $env:BLENDER_PATH = "C:\Program Files\Blender Foundation\Blender 5.0\blender.exe"
 ```
 
-`--blender` takes priority over `BLENDER_PATH` when you give both.
+`--blender` takes priority over `BLENDER_PATH` when you give both. With neither, `build` stops with `error: Blender executable not set: pass --blender or set BLENDER_PATH` and exit code 1.
 
 ## 4. Verify a full build
 
