@@ -73,10 +73,10 @@ poetry run treegen build --species-dir ~/Trees/Oak --from-blend
 Example output:
 
 ```
-treegen: SM_Tree_Oak_LOD0 8954 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD0.fbx (… bytes)
-treegen: SM_Tree_Oak_LOD1 5898 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD1.fbx (… bytes)
-treegen: SM_Tree_Oak_LOD2 2994 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD2.fbx (… bytes)
-treegen: SM_Tree_Oak_LOD3 1494 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD3.fbx (… bytes)
+treegen: SM_Tree_Oak_LOD0 9880 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD0.fbx (… bytes)
+treegen: SM_Tree_Oak_LOD1 5994 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD1.fbx (… bytes)
+treegen: SM_Tree_Oak_LOD2 2996 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD2.fbx (… bytes)
+treegen: SM_Tree_Oak_LOD3 1490 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_LOD3.fbx (… bytes)
 treegen: SM_Tree_Oak_Billboard 18 triangles -> /home/me/Trees/Oak/Export/SM_Tree_Oak_Billboard.fbx (… bytes)
 treegen: LOD view -> /home/me/Trees/Oak/Oak_LODs.blend
 ```
@@ -105,12 +105,12 @@ poetry run treegen report examples/example_broadleaf.json --seed 7
 ```
 
 ```
-example_broadleaf, height 17.94 m, 373 branches, crown side silhouette 81.3 m2
+example_broadleaf, height 17.94 m, 373 branches, crown side silhouette 78.6 m2
 LOD    triangles   budget    bark   cards  card share  branches   card m2  x silh.  budget  status
-LOD0        9514    12000    5128    4386      46.1%        373     735.2    9.04x       -  within budget
-LOD1        5986     6000    2930    3056      51.1%        366     512.8    6.31x       -  within budget
-LOD2        3000     3000    1666    1334      44.5%        248     222.6    2.74x       -  within budget
-LOD3        1498     1500    1028     470      31.4%        160      78.6    0.97x       -  within budget
+LOD0        9754    12000    5150    4604      47.2%        373     771.2    9.81x       -  within budget
+LOD1        5984     6000    2902    3082      51.5%        354     516.7    6.57x       -  within budget
+LOD2        2994     3000    1666    1328      44.4%        246     222.9    2.84x       -  within budget
+LOD3        1500     1500    1046     454      30.3%        165      75.7    0.96x       -  within budget
 ```
 
 The columns are explained in [LOD System](LOD-System#reading-the-report).

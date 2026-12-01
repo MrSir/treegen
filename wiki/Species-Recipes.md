@@ -15,17 +15,17 @@ To try one, save it as `<folder>/<folder in lower case>.json` and run `treegen r
 
 ## Broadleaf
 
-`examples/example_broadleaf.json` in the repository. A single straight trunk, three branch levels and a round crown. It uses only required fields, so the default LOD budgets apply.
+`examples/example_broadleaf.json` in the repository. A single trunk, three branch levels and a round crown. Besides the required fields it sets only `wander` and `curve`, on the trunk and on every branch level, so no branch grows straight. It leaves out `lod_budgets`, so the default LOD budgets apply.
 
 ```json
 {
 	"name": "example_broadleaf",
 	"height": {"min": 16.0, "max": 22.0},
-	"trunk": {"radius": 0.28, "flare": 1.6, "taper": 0.12},
+	"trunk": {"radius": 0.28, "flare": 1.6, "taper": 0.12, "wander": 6.0, "curve": 1.5},
 	"branch_levels": [
-		{"count": 12, "start": 0.3, "angle": 55.0, "length_ratio": 0.38, "radius_ratio": 0.45, "gravity_bend": 0.04, "twist": 137.5},
-		{"count": 6, "start": 0.2, "angle": 45.0, "length_ratio": 0.35, "radius_ratio": 0.55, "gravity_bend": 0.08, "twist": 120.0},
-		{"count": 4, "start": 0.15, "angle": 40.0, "length_ratio": 0.4, "radius_ratio": 0.6, "gravity_bend": 0.1, "twist": 90.0}
+		{"count": 12, "start": 0.3, "angle": 55.0, "length_ratio": 0.38, "radius_ratio": 0.45, "gravity_bend": 0.04, "twist": 137.5, "wander": 20.0, "curve": 18.0},
+		{"count": 6, "start": 0.2, "angle": 45.0, "length_ratio": 0.35, "radius_ratio": 0.55, "gravity_bend": 0.08, "twist": 120.0, "wander": 30.0, "curve": 25.0},
+		{"count": 4, "start": 0.15, "angle": 40.0, "length_ratio": 0.4, "radius_ratio": 0.6, "gravity_bend": 0.1, "twist": 90.0, "wander": 35.0, "curve": 30.0}
 	],
 	"crown": {"profile": [[0.0, 0.0], [0.28, 0.0], [0.35, 0.75], [0.6, 1.0], [0.85, 0.7], [1.0, 0.25]]},
 	"leaf_cards": {"width": 0.55, "height": 0.6, "per_metre": 12.0, "tilt": 40.0, "atlas_grid": 4},
@@ -34,12 +34,12 @@ To try one, save it as `<folder>/<folder in lower case>.json` and run `treegen r
 ```
 
 ```
-example_broadleaf, height 16.81 m, 373 branches, crown side silhouette 75.1 m2
+example_broadleaf, height 16.81 m, 373 branches, crown side silhouette 73.5 m2
 LOD    triangles   budget    bark   cards  card share  branches   card m2  x silh.  budget  status
-LOD0        8954    12000    4738    4216      47.1%        373     703.0    9.36x       -  within budget
-LOD1        5898     6000    2932    2966      50.3%        373     494.7    6.59x       -  within budget
-LOD2        2994     3000    1720    1274      42.6%        261     211.9    2.82x       -  within budget
-LOD3        1494     1500    1070     424      28.4%        170      69.6    0.93x       -  within budget
+LOD0        9880    12000    5190    4690      47.5%        373     782.4   10.65x       -  within budget
+LOD1        5994     6000    2862    3132      52.3%        355     522.5    7.11x       -  within budget
+LOD2        2996     3000    1642    1354      45.2%        245     224.6    3.06x       -  within budget
+LOD3        1490     1500    1028     462      31.0%        161      74.9    1.02x       -  within budget
 ```
 
 ---

@@ -61,12 +61,12 @@ poetry run treegen report examples/example_broadleaf.json
 ```
 
 ```
-example_broadleaf, height 16.81 m, 373 branches, crown side silhouette 75.1 m2
+example_broadleaf, height 16.81 m, 373 branches, crown side silhouette 73.5 m2
 LOD    triangles   budget    bark   cards  card share  branches   card m2  x silh.  budget  status
-LOD0        8954    12000    4738    4216      47.1%        373     703.0    9.36x       -  within budget
-LOD1        5898     6000    2932    2966      50.3%        373     494.7    6.59x       -  within budget
-LOD2        2994     3000    1720    1274      42.6%        261     211.9    2.82x       -  within budget
-LOD3        1494     1500    1070     424      28.4%        170      69.6    0.93x       -  within budget
+LOD0        9880    12000    5190    4690      47.5%        373     782.4   10.65x       -  within budget
+LOD1        5994     6000    2862    3132      52.3%        355     522.5    7.11x       -  within budget
+LOD2        2996     3000    1642    1354      45.2%        245     224.6    3.06x       -  within budget
+LOD3        1490     1500    1028     462      31.0%        161      74.9    1.02x       -  within budget
 ```
 
 ## 3. Install Blender
@@ -115,7 +115,7 @@ poetry run treegen build --species-dir ~/Trees/Example_broadleaf
 You should see one line per exported asset, then the LOD view file:
 
 ```
-treegen: SM_Tree_Example_broadleaf_LOD0 8954 triangles -> …/Export/SM_Tree_Example_broadleaf_LOD0.fbx (… bytes)
+treegen: SM_Tree_Example_broadleaf_LOD0 9880 triangles -> …/Export/SM_Tree_Example_broadleaf_LOD0.fbx (… bytes)
 …
 treegen: SM_Tree_Example_broadleaf_Billboard 18 triangles -> …/Export/SM_Tree_Example_broadleaf_Billboard.fbx (… bytes)
 treegen: LOD view -> …/Example_broadleaf_LODs.blend
