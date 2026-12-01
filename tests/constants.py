@@ -71,6 +71,7 @@ BLENDER_TEXTURE_CHANNELS = {
 BLENDER_ALPHA_LINK = ("ShaderNodeTexImage", "Alpha", "ShaderNodeBsdfPrincipled", "Alpha")
 INTEGRATION_MISSING_FOLDER = "Missing"
 INTEGRATION_MISSING_BLENDER = "no-blender.exe"
+CLI_MISSING_SPECIES_FILE = "missing.json"
 INTEGRATION_EXAMPLE_REPORT = (
     "example_broadleaf, height 16.81 m, 373 branches, crown side silhouette 75.1 m2",
     "LOD    triangles   budget    bark   cards  card share  branches   card m2  x silh.  budget  status",

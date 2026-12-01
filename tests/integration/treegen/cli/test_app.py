@@ -8,6 +8,7 @@ from typer.testing import CliRunner
 import treegen.blender
 from tests.constants import (
     CLI_BLENDER_EXECUTABLE,
+    CLI_MISSING_SPECIES_FILE,
     CLI_SEED,
     INTEGRATION_EXAMPLE_REPORT,
     INTEGRATION_EXAMPLE_SPECIES_NAME,
@@ -183,6 +184,20 @@ def test_report_reports_errors(
     assert 1 == result.exit_code
     assert result.stderr.startswith(message) is True
     assert "" == result.stdout
+
+
+@pytest.mark.parametrize("name", [CLI_MISSING_SPECIES_FILE, INTEGRATION_MISSING_FOLDER])
+def test_report_reports_an_unreadable_path(name: str, runner: CliRunner, tmp_path: Path) -> None:
+    (tmp_path / INTEGRATION_MISSING_FOLDER).mkdir()
+    species = tmp_path / name
+
+    result = runner.invoke(app, ["report", str(species)])
+
+    assert 1 == result.exit_code
+    assert result.stderr.startswith("error: [Errno ") is True
+    assert result.stderr.endswith(f"{str(species)!r}\n") is True
+    assert "" == result.stdout
+    assert "Traceback" not in result.output
 
 
 def test_round_sheet(

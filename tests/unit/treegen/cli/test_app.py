@@ -5,7 +5,7 @@ import pytest_mock
 import typer
 from typer.testing import CliRunner
 
-from tests.constants import CLI_BLENDER_EXECUTABLE, CLI_SEED
+from tests.constants import CLI_BLENDER_EXECUTABLE, CLI_MISSING_SPECIES_FILE, CLI_SEED
 from treegen.cli.app import app, fail
 from treegen.constants import BLENDER_PATH_ENVIRONMENT_VARIABLE, ERROR_EXIT_CODE
 from treegen.services.build.blender_launcher import BlenderLaunchError
@@ -191,6 +191,34 @@ def test_report_reports_errors(
     assert 1 == result.exit_code
     assert message == result.stderr
     reader_class.return_value.read_file.assert_called_once_with(tmp_path / "oak.json")
+    create_formatter.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        FileNotFoundError(2, "No such file or directory", CLI_MISSING_SPECIES_FILE),
+        PermissionError(13, "Permission denied", CLI_MISSING_SPECIES_FILE),
+    ],
+)
+def test_report_reports_an_unreadable_file(
+    error: OSError,
+    runner: CliRunner,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    reader_class = mocker.patch(f"{APP}.SpeciesParameterReader")
+    reader_class.return_value.read_file.side_effect = error
+    create_generator = mocker.patch(f"{APP}.create_tree_generator")
+    create_formatter = mocker.patch(f"{APP}.create_lod_report_formatter")
+
+    result = runner.invoke(app, ["report", CLI_MISSING_SPECIES_FILE])
+
+    assert ERROR_EXIT_CODE == result.exit_code
+    assert f"error: {error}\n" == result.stderr
+    assert "" == result.stdout
+    assert isinstance(result.exception, SystemExit) is True
+    reader_class.return_value.read_file.assert_called_once_with(Path(CLI_MISSING_SPECIES_FILE))
+    create_generator.assert_not_called()
     create_formatter.assert_not_called()
 
 

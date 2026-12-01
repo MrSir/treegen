@@ -73,6 +73,57 @@ def test_save(
     blend_file.save.assert_called_once_with(species_folder.lods_blend_path)
 
 
+def recorded_positions(bpy: MagicMock, lod_objects: list[MagicMock]) -> list[list[float]]:
+    positions: list[list[float]] = []
+
+    def record() -> None:
+        positions.append([lod_object.location.x for lod_object in lod_objects])
+
+    bpy.context.view_layer.update.side_effect = record
+    return positions
+
+
+def test_save_moves_the_lods_back_after_a_failed_save(
+    view_file: LodViewFile,
+    bpy: MagicMock,
+    blend_file: MagicMock,
+    species_folder: SpeciesFolder,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    blend_file.save.side_effect = OSError("disk full")
+    lod_objects = [mocker.MagicMock(), mocker.MagicMock(), mocker.MagicMock()]
+    positions = recorded_positions(bpy, lod_objects)
+
+    with pytest.raises(OSError, match="disk full"):
+        view_file.save(species_folder, lod_objects)
+
+    assert [[0.0, LOD_VIEW_SPACING, 2 * LOD_VIEW_SPACING], [0.0, 0.0, 0.0]] == positions
+    assert [0.0, 0.0, 0.0] == [lod_object.location.x for lod_object in lod_objects]
+    blend_file.save.assert_called_once_with(species_folder.lods_blend_path)
+
+
+def test_save_moves_the_lods_back_after_a_failed_texture(
+    view_file: LodViewFile,
+    bpy: MagicMock,
+    blend_file: MagicMock,
+    materials: MagicMock,
+    species_folder: SpeciesFolder,
+    colour_map: Path,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    materials.apply.side_effect = RuntimeError("texture failed")
+    lod_objects = [mocker.MagicMock(), mocker.MagicMock(), mocker.MagicMock()]
+    positions = recorded_positions(bpy, lod_objects)
+
+    with pytest.raises(RuntimeError, match="texture failed"):
+        view_file.save(species_folder, lod_objects)
+
+    assert [[0.0, LOD_VIEW_SPACING, 2 * LOD_VIEW_SPACING], [0.0, 0.0, 0.0]] == positions
+    assert [0.0, 0.0, 0.0] == [lod_object.location.x for lod_object in lod_objects]
+    assert colour_map == materials.apply.call_args.args[1]
+    blend_file.save.assert_not_called()
+
+
 def test_spread(view_file: LodViewFile, bpy: MagicMock, mocker: pytest_mock.MockerFixture) -> None:
     lod_objects = [mocker.MagicMock(), mocker.MagicMock(), mocker.MagicMock()]
 
