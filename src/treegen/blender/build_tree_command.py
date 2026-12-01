@@ -1,25 +1,18 @@
 from pathlib import Path
 from typing import Any
 
-from treegen.blender.atlas_composer import AtlasComposer
-from treegen.blender.billboard_baker import BillboardBaker
-from treegen.blender.blend_file import BlendFile
-from treegen.blender.fbx_exporter import FbxExporter
-from treegen.blender.lod_view_file import LodViewFile
-from treegen.blender.material_library import MaterialLibrary
-from treegen.blender.mesh_builder import MeshBuilder
-from treegen.blender.pass_materials import PassMaterials
-from treegen.blender.scene_collections import SceneCollections
-from treegen.blender.seed_store import SeedStore
-from treegen.blender.skeleton_curves import SkeletonCurves
-from treegen.blender.textured_materials import TexturedMaterials
+from treegen.blender.billboard_baker import BillboardBaker, create_billboard_baker
+from treegen.blender.blend_file import BlendFile, create_blend_file
+from treegen.blender.fbx_exporter import FbxExporter, create_fbx_exporter
+from treegen.blender.lod_view_file import LodViewFile, create_lod_view_file
+from treegen.blender.mesh_builder import MeshBuilder, create_mesh_builder
+from treegen.blender.scene_collections import SceneCollections, create_scene_collections
+from treegen.blender.seed_store import SeedStore, create_seed_store
+from treegen.blender.skeleton_curves import SkeletonCurves, create_skeleton_curves
 from treegen.constants import BARK_SLOT, BILLBOARD_COLLECTION, CARDS_SLOT, LOD_COLLECTION_PREFIX
 from treegen.services.build.build_request import BuildRequest
 from treegen.services.generation.tree_generator import TreeGeneration, TreeGenerator, create_tree_generator
-from treegen.services.meshing.billboard_mesher import BillboardFrameMeasure, BillboardMesher
 from treegen.services.meshing.mesh_data import TreeMeshData
-from treegen.services.meshing.mesh_merger import MeshMerger
-from treegen.services.skeleton.skeleton_serialization import SkeletonReader
 from treegen.services.species.species_folder import SpeciesFolder
 from treegen.services.species.species_parameter_reader import SpeciesParameterReader
 from treegen.services.species.species_parameters import SpeciesParameters
@@ -95,18 +88,16 @@ class BuildTreeCommand:
 
 
 def create_build_tree_command() -> BuildTreeCommand:
-    collections = SceneCollections()
-    mesh_builder = MeshBuilder(MaterialLibrary(), MeshMerger())
-    blend_file = BlendFile()
+    mesh_builder = create_mesh_builder()
     return BuildTreeCommand(
         parameter_reader=SpeciesParameterReader(),
         generator=create_tree_generator(),
-        blend_file=blend_file,
-        curves=SkeletonCurves(collections, SkeletonReader()),
-        seed_store=SeedStore(),
-        collections=collections,
+        blend_file=create_blend_file(),
+        curves=create_skeleton_curves(),
+        seed_store=create_seed_store(),
+        collections=create_scene_collections(),
         mesh_builder=mesh_builder,
-        baker=BillboardBaker(BillboardFrameMeasure(), BillboardMesher(), mesh_builder, PassMaterials, AtlasComposer()),
-        exporter=FbxExporter(),
-        view_file=LodViewFile(blend_file, TexturedMaterials()),
+        baker=create_billboard_baker(mesh_builder),
+        exporter=create_fbx_exporter(),
+        view_file=create_lod_view_file(),
     )

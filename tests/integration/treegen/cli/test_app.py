@@ -9,12 +9,16 @@ import treegen.blender
 from tests.constants import (
     CLI_BLENDER_EXECUTABLE,
     CLI_SEED,
+    INTEGRATION_EXAMPLE_REPORT,
     INTEGRATION_EXAMPLE_SPECIES_NAME,
+    INTEGRATION_MISSING_BLENDER,
+    INTEGRATION_MISSING_FOLDER,
     INTEGRATION_OUTPUT_FOLDER,
     INTEGRATION_ROUND_SHEET_VIEW,
+    SPECIES_FOLDER_NAME,
 )
 from treegen.cli.app import app
-from treegen.constants import BLENDER_ENTRY_SCRIPT, PNG_FILE_EXTENSION
+from treegen.constants import BLENDER_ENTRY_SCRIPT, BLENDER_PATH_ENVIRONMENT_VARIABLE, PNG_FILE_EXTENSION, SEED_LIMITS
 from treegen.services.imaging.png_reader import PngImage, PngReader
 from treegen.services.species.species_folder import SpeciesFolder
 
@@ -82,6 +86,65 @@ def test_build_reports_missing_parameter_file(
     assert 1 == result.exit_code
     assert f"error: species parameter file not found: {folder.parameters_path}\n" == result.stderr
     run.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("species_dir_name", "extra_arguments"),
+    [
+        (INTEGRATION_MISSING_FOLDER, []),
+        (SPECIES_FOLDER_NAME, ["--from-blend"]),
+        (SPECIES_FOLDER_NAME, [f"--seed={SEED_LIMITS[0] - 1}"]),
+        (SPECIES_FOLDER_NAME, [f"--seed={SEED_LIMITS[1] + 1}"]),
+    ],
+)
+def test_build_reports_invalid_request_without_starting_blender(
+    species_dir_name: str,
+    extra_arguments: list[str],
+    runner: CliRunner,
+    species_folder: SpeciesFolder,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    run = mocker.patch("treegen.services.build.blender_launcher.subprocess.run")
+    species_dir = species_folder.root.parent / species_dir_name
+
+    result = runner.invoke(
+        app,
+        ["build", "--species-dir", str(species_dir), "--blender", CLI_BLENDER_EXECUTABLE, *extra_arguments],
+    )
+
+    assert 1 == result.exit_code
+    assert result.stderr.startswith("error: ") is True
+    run.assert_not_called()
+
+
+def test_build_reports_missing_blender_option(runner: CliRunner, species_folder: SpeciesFolder) -> None:
+    result = runner.invoke(
+        app,
+        ["build", "--species-dir", str(species_folder.root)],
+        env={BLENDER_PATH_ENVIRONMENT_VARIABLE: None},
+    )
+
+    assert 1 == result.exit_code
+    assert result.stderr.startswith("error: ") is True
+
+
+def test_build_reports_missing_blender_executable(
+    runner: CliRunner,
+    species_folder: SpeciesFolder,
+    tmp_path: Path,
+) -> None:
+    blender = tmp_path / INTEGRATION_MISSING_BLENDER
+
+    result = runner.invoke(app, ["build", "--species-dir", str(species_folder.root), "--blender", str(blender)])
+
+    assert 1 == result.exit_code
+    assert result.stderr.startswith("error: ") is True
+
+
+def test_report_prints_the_recorded_example_report(runner: CliRunner, example_species_path: Path) -> None:
+    result = runner.invoke(app, ["report", str(example_species_path)])
+
+    assert (0, list(INTEGRATION_EXAMPLE_REPORT)) == (result.exit_code, result.stdout.splitlines())
 
 
 def test_report(runner: CliRunner, example_species_path: Path) -> None:

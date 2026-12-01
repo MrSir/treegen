@@ -1,6 +1,6 @@
+from collections.abc import Callable
+from functools import partial
 from typing import Any
-
-import bpy
 
 from treegen.constants import (
     BARK_SLOT,
@@ -14,25 +14,23 @@ from treegen.services.species.species_folder import SpeciesFolder
 
 
 class ShaderGraph:
-    def __init__(self, name: str) -> None:
+    def __init__(self, bpy: Any, name: str) -> None:
         self.material = bpy.data.materials.new(name)
-        if self.material.node_tree is None:
-            self.material.use_nodes = True
         self.nodes = self.material.node_tree.nodes
         self.links = self.material.node_tree.links
         self.nodes.clear()
         self.output = self.nodes.new("ShaderNodeOutputMaterial")
 
-    def node(self, node_type: str, **properties: Any) -> bpy.types.Node:
+    def node(self, node_type: str, **properties: Any) -> Any:
         node = self.nodes.new(node_type)
         for key, value in properties.items():
             setattr(node, key, value)
         return node
 
-    def link(self, source: bpy.types.NodeSocket, target: bpy.types.NodeSocket) -> None:
+    def link(self, source: Any, target: Any) -> None:
         self.links.new(source, target)
 
-    def emit(self, colour: bpy.types.NodeSocket, alpha: bpy.types.NodeSocket | None) -> bpy.types.Material:
+    def emit(self, colour: Any, alpha: Any) -> Any:
         emission = self.node("ShaderNodeEmission")
         self.link(colour, emission.inputs["Color"])
         if alpha is None:
@@ -47,26 +45,28 @@ class ShaderGraph:
 
 
 class PassMaterials:
-    def __init__(self, folder: SpeciesFolder) -> None:
+    def __init__(self, bpy: Any, graph_factory: Callable[[str], ShaderGraph], folder: SpeciesFolder) -> None:
+        self._bpy = bpy
+        self._graph_factory = graph_factory
         self._folder = folder
-        self._created: list[bpy.types.Material] = []
+        self._created: list[Any] = []
 
-    def colour(self) -> dict[str, bpy.types.Material]:
+    def colour(self) -> dict[str, Any]:
         return {slot: self._colour_material(slot) for slot in (BARK_SLOT, CARDS_SLOT)}
 
-    def normal(self) -> dict[str, bpy.types.Material]:
+    def normal(self) -> dict[str, Any]:
         return {slot: self._normal_material(slot) for slot in (BARK_SLOT, CARDS_SLOT)}
 
     def remove(self) -> None:
-        bpy.data.batch_remove(self._created)
+        self._bpy.data.batch_remove(self._created)
         self._created = []
 
     def _graph(self, name: str) -> ShaderGraph:
-        graph = ShaderGraph(name)
+        graph = self._graph_factory(name)
         self._created.append(graph.material)
         return graph
 
-    def _colour_material(self, slot: str) -> bpy.types.Material:
+    def _colour_material(self, slot: str) -> Any:
         graph = self._graph(f"TreeGenColourPass_{slot}")
         texture = self._texture(graph, slot)
         if texture is None:
@@ -75,7 +75,7 @@ class PassMaterials:
             return graph.emit(colour.outputs["Color"], None)
         return graph.emit(texture.outputs["Color"], texture.outputs["Alpha"])
 
-    def _normal_material(self, slot: str) -> bpy.types.Material:
+    def _normal_material(self, slot: str) -> Any:
         graph = self._graph(f"TreeGenNormalPass_{slot}")
         geometry = graph.node("ShaderNodeNewGeometry")
         to_camera = graph.node(
@@ -90,7 +90,7 @@ class PassMaterials:
         return graph.emit(encoded, None if texture is None else texture.outputs["Alpha"])
 
     @staticmethod
-    def _encode(graph: ShaderGraph, vector: bpy.types.NodeSocket) -> bpy.types.NodeSocket:
+    def _encode(graph: ShaderGraph, vector: Any) -> Any:
         scale = graph.node("ShaderNodeVectorMath", operation="MULTIPLY")
         scale.inputs[1].default_value = NORMAL_ENCODE_SCALE
         graph.link(vector, scale.inputs[0])
@@ -99,8 +99,14 @@ class PassMaterials:
         graph.link(scale.outputs["Vector"], offset.inputs[0])
         return offset.outputs["Vector"]
 
-    def _texture(self, graph: ShaderGraph, slot: str) -> bpy.types.Node | None:
+    def _texture(self, graph: ShaderGraph, slot: str) -> Any:
         path = self._folder.source_texture_path(slot, COLOUR_MAP_SUFFIX)
         if not path.is_file():
             return None
-        return graph.node("ShaderNodeTexImage", image=bpy.data.images.load(str(path), check_existing=True))
+        return graph.node("ShaderNodeTexImage", image=self._bpy.data.images.load(str(path), check_existing=True))
+
+
+def create_pass_materials(folder: SpeciesFolder) -> PassMaterials:
+    import bpy
+
+    return PassMaterials(bpy, partial(ShaderGraph, bpy), folder)

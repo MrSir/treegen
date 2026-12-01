@@ -1,6 +1,6 @@
 # treegen — agent instructions
 
-treegen generates low-poly trees (trunk and branch tubes, leaf cards, four LODs and a billboard) from a species parameter file, and exports them as FBX through headless Blender.
+treegen generates low-poly trees (trunk and branch tubes, leaf cards, four LODs and a billboard) from a species parameter file, and exports them as FBX through headless Blender. It needs Blender 5.0 or later.
 
 It is a generic tool. A game uses it as a git submodule at `tools/treegen` and keeps its own species data (species folders, reference renders, textures) in the game repo. Game data never goes in this repo, and nothing here may point at a path inside a game repo; paths always arrive as arguments.
 
@@ -13,14 +13,16 @@ src/treegen/
   cli/app.py          Typer CLI, a thin adapter (build, report, round-sheet)
   constants.py        every shared constant, defined once
   services/<name>/    pure-Python core, grouped by domain
-  blender/            bpy adapters; entry.py is the script Blender runs
+  blender/            Blender adapters; entry.py is the script Blender runs
 examples/             generic sample species files
 tests/
   unit/treegen/         mirrors src/treegen/
   integration/treegen/  mirrors src/treegen/
 ```
 - Import by full package path (`from treegen.services.<name>.<module> import ...`). Only `blender/entry.py` edits `sys.path`, because Blender's bundled Python cannot see the Poetry environment.
-- `services/` never imports `bpy`, `mathutils` or `numpy`. Only `blender/` does.
+- `services/` never imports `bpy`, `mathutils` or `numpy`.
+- A `blender/` adapter takes `bpy`, `mathutils.Vector`, `numpy`, `tempfile` and its collaborators through its constructor, typed `Any` where the module has no stubs. Only its `create_*` factory imports the real Blender modules, inside the function, so every `treegen.blender` module imports without Blender.
+- Use only Blender 5.0+ API. Do not use `Material.use_nodes` (deprecated in 5.0, removed in 6.0); a material always has a `node_tree`.
 - `treegen build` runs in the Poetry environment, checks its arguments, then starts Blender with `blender/entry.py`.
 
 ## Python versions
@@ -41,8 +43,9 @@ tests/
 ## Test rules
 - Never write tests in the same session as the code they test.
 - All code that can be tested is tested.
-- The pure core is tested with pytest: `poetry run pytest tests`.
-- `blender/` is smoke-tested in headless Blender; those tests import `bpy` and only run inside Blender.
+- Everything is tested with pytest in the Poetry environment: `poetry run pytest tests`.
+- `blender/` adapters are unit-tested like the core: pass a `mocker.MagicMock` for `bpy` (and `Vector`, `numpy`, `tempfile`, collaborators) to the constructor. No test needs Blender to run.
+- `tests/blender/` holds older headless-Blender tests that run only inside Blender, through `tests/blender/run_blender_tests.py`. Do not add new adapter coverage there.
 - Tests use only this repo's fixtures (`examples/`, `tests/` fixtures), never a game's data.
 - The `tests/unit` and `tests/integration` trees mirror `src/treegen`. 
   - **Unit tests** mock the methods of collaborating classes. 

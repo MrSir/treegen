@@ -4,7 +4,7 @@ from typing import Annotated, NoReturn
 import typer
 
 from treegen.constants import BLENDER_PATH_ENVIRONMENT_VARIABLE, DEFAULT_TREE_SEED, ERROR_EXIT_CODE
-from treegen.services.build.blender_launcher import create_blender_launcher
+from treegen.services.build.blender_launcher import BlenderLaunchError, create_blender_launcher
 from treegen.services.build.build_request import BuildRequestError, BuildRequestValidator
 from treegen.services.generation.tree_generator import create_tree_generator
 from treegen.services.imaging.png_reader import PngReadError
@@ -26,15 +26,19 @@ def fail(error: Exception) -> NoReturn:
 @app.command(help="Build a species into FBX files with Blender.")
 def build(
     species_dir: Annotated[Path, typer.Option(help="Species folder holding <species>.json")],
-    blender: Annotated[Path, typer.Option(envvar=BLENDER_PATH_ENVIRONMENT_VARIABLE, help="Blender executable")],
+    blender: Annotated[
+        Path | None,
+        typer.Option(envvar=BLENDER_PATH_ENVIRONMENT_VARIABLE, help="Blender executable"),
+    ] = None,
     seed: Annotated[int, typer.Option(help="Tree seed, ignored with --from-blend")] = DEFAULT_TREE_SEED,
     from_blend: Annotated[bool, typer.Option(help="Read the skeleton curves from the species .blend")] = False,
 ) -> None:
     try:
         request = BuildRequestValidator().validate(species_dir, seed, from_blend)
-    except BuildRequestError as error:
+        exit_code = create_blender_launcher().launch(blender, request)
+    except (BuildRequestError, BlenderLaunchError) as error:
         fail(error)
-    raise typer.Exit(create_blender_launcher().launch(blender, request))
+    raise typer.Exit(exit_code)
 
 
 @app.command(help="Print the triangle counts and card share of each LOD.")

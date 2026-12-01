@@ -12,7 +12,7 @@ Python 3.14 and Poetry:
 poetry install
 ```
 
-Building meshes also needs Blender. Pass its executable with `--blender` or set `BLENDER_PATH`.
+Building meshes also needs Blender 5.0 or later. Pass its executable with `--blender` or set `BLENDER_PATH`.
 
 ## Commands
 ```
@@ -39,3 +39,5 @@ poetry run treegen round-sheet --species-dir <folder> --renders <folder> --out <
 ```
 poetry run pytest tests
 ```
+
+The Blender adapters in `src/treegen/blender/` are unit-tested here too, with a mocked `bpy`, so the run needs no Blender.

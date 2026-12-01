@@ -1,14 +1,15 @@
 import tempfile
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 
-from treegen.blender.atlas_composer import AtlasComposer
+from treegen.blender.atlas_composer import AtlasComposer, create_atlas_composer
 from treegen.blender.bake_scene import BakeScene
 from treegen.blender.mesh_builder import MeshBuilder
-from treegen.blender.pass_materials import PassMaterials
+from treegen.blender.pass_materials import PassMaterials, create_pass_materials
 from treegen.constants import (
     BILLBOARD_SLOT,
     BILLBOARD_VIEW_DIRECTIONS,
@@ -47,17 +48,17 @@ def swapped_materials(mesh: Any, replacements: dict[str, Any]) -> Iterator[None]
 class PassRenderer:
     def __init__(
         self,
+        composer: AtlasComposer,
         scene: BakeScene,
         lod_object: Any,
         temporary_folder: Path,
         species_folder: SpeciesFolder,
-        composer: AtlasComposer,
     ) -> None:
+        self._composer = composer
         self._scene = scene
         self._lod_object = lod_object
         self._temporary_folder = temporary_folder
         self._species_folder = species_folder
-        self._composer = composer
 
     def render(self, render_pass: RenderPass) -> Path:
         with swapped_materials(self._lod_object.data, render_pass.materials):
@@ -76,6 +77,11 @@ class PassRenderer:
         return self._scene.render(direction, render_pass.film_transparent, render_pass.view_transform, path)
 
 
+BakeSceneFactory = Callable[[Any, BillboardFrame], BakeScene]
+PassRendererFactory = Callable[[BakeScene, Any, Path, SpeciesFolder], PassRenderer]
+TemporaryDirectoryFactory = Callable[[], AbstractContextManager[str]]
+
+
 class BillboardBaker:
     def __init__(
         self,
@@ -83,13 +89,17 @@ class BillboardBaker:
         mesher: BillboardMesher,
         mesh_builder: MeshBuilder,
         pass_materials_factory: Callable[[SpeciesFolder], PassMaterials],
-        composer: AtlasComposer,
+        scene_factory: BakeSceneFactory,
+        renderer_factory: PassRendererFactory,
+        temporary_directory: TemporaryDirectoryFactory,
     ) -> None:
         self._frame_measure = frame_measure
         self._mesher = mesher
         self._mesh_builder = mesh_builder
         self._pass_materials_factory = pass_materials_factory
-        self._composer = composer
+        self._scene_factory = scene_factory
+        self._renderer_factory = renderer_factory
+        self._temporary_directory = temporary_directory
 
     def bake(
         self,
@@ -109,12 +119,27 @@ class BillboardBaker:
 
     def _render_textures(self, lod_object: Any, frame: BillboardFrame, folder: SpeciesFolder) -> None:
         pass_materials = self._pass_materials_factory(folder)
-        scene = BakeScene(lod_object, frame)
+        scene = self._scene_factory(lod_object, frame)
         try:
-            with tempfile.TemporaryDirectory() as temporary:
-                renderer = PassRenderer(scene, lod_object, Path(temporary), folder, self._composer)
+            with self._temporary_directory() as temporary:
+                renderer = self._renderer_factory(scene, lod_object, Path(temporary), folder)
                 renderer.render(RenderPass(COLOUR_MAP_SUFFIX, True, COLOUR_VIEW_TRANSFORM, pass_materials.colour()))
                 renderer.render(RenderPass(NORMAL_MAP_SUFFIX, False, DATA_VIEW_TRANSFORM, pass_materials.normal()))
         finally:
             scene.close()
             pass_materials.remove()
+
+
+def create_billboard_baker(mesh_builder: MeshBuilder) -> BillboardBaker:
+    import bpy
+    from mathutils import Vector
+
+    return BillboardBaker(
+        BillboardFrameMeasure(),
+        BillboardMesher(),
+        mesh_builder,
+        create_pass_materials,
+        partial(BakeScene, bpy, Vector),
+        partial(PassRenderer, create_atlas_composer()),
+        tempfile.TemporaryDirectory,
+    )
