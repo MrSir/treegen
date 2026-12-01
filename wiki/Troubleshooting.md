@@ -1,6 +1,6 @@
 # Troubleshooting
 
-treegen prints the errors it expects as `error: <message>` on stderr and exits with code 1. Find your message below. Typer's usage errors, such as `Missing option '--species-dir'`, show a usage box and exit with code 2. Unexpected problems, such as a JSON syntax error, a `report` file that doesn't exist, or a crash inside Blender, show a Python traceback instead.
+treegen prints the errors it expects as `error: <message>` on stderr and exits with code 1. Find your message below. Typer's usage errors, such as `Missing option '--species-dir'`, show a usage box and exit with code 2. Unexpected problems, such as a JSON syntax error or a crash inside Blender, show a Python traceback instead.
 
 ## Build arguments
 
@@ -12,6 +12,13 @@ treegen prints the errors it expects as `error: <message>` on stderr and exits w
 | `seed -1 must be within 0..2147483647` | The seed is out of range. | Use a non-negative 31-bit integer. |
 | `Blender executable not set: pass --blender or set BLENDER_PATH` | Neither `--blender` nor `BLENDER_PATH` is set. | See [Installation](Installation#tell-treegen-where-blender-is). |
 | `cannot start Blender /…/blender: <reason>` | The path doesn't exist, or isn't an executable (for example the macOS app bundle or a folder). | Point at the executable itself. macOS: `/Applications/Blender.app/Contents/MacOS/Blender`. Windows: `…\blender.exe`. |
+
+## Report arguments
+
+| Message | Cause | Fix |
+|---|---|---|
+| `[Errno 2] No such file or directory: 'oak.json'` | The `report` parameter file doesn't exist. | Check the path. Relative paths are resolved from your current directory. |
+| `[Errno 13] Permission denied: 'oak.json'` | The file can't be read, or the path is a folder. | Pass a readable JSON file. |
 
 ## Species parameters
 

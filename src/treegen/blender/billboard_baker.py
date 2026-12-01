@@ -1,6 +1,6 @@
 import tempfile
 from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -118,16 +118,15 @@ class BillboardBaker:
         )
 
     def _render_textures(self, lod_object: Any, frame: BillboardFrame, folder: SpeciesFolder) -> None:
-        pass_materials = self._pass_materials_factory(folder)
-        scene = self._scene_factory(lod_object, frame)
-        try:
-            with self._temporary_directory() as temporary:
-                renderer = self._renderer_factory(scene, lod_object, Path(temporary), folder)
-                renderer.render(RenderPass(COLOUR_MAP_SUFFIX, True, COLOUR_VIEW_TRANSFORM, pass_materials.colour()))
-                renderer.render(RenderPass(NORMAL_MAP_SUFFIX, False, DATA_VIEW_TRANSFORM, pass_materials.normal()))
-        finally:
-            scene.close()
-            pass_materials.remove()
+        with ExitStack() as cleanup:
+            pass_materials = self._pass_materials_factory(folder)
+            cleanup.callback(pass_materials.remove)
+            scene = self._scene_factory(lod_object, frame)
+            cleanup.callback(scene.close)
+            temporary = cleanup.enter_context(self._temporary_directory())
+            renderer = self._renderer_factory(scene, lod_object, Path(temporary), folder)
+            renderer.render(RenderPass(COLOUR_MAP_SUFFIX, True, COLOUR_VIEW_TRANSFORM, pass_materials.colour()))
+            renderer.render(RenderPass(NORMAL_MAP_SUFFIX, False, DATA_VIEW_TRANSFORM, pass_materials.normal()))
 
 
 def create_billboard_baker(mesh_builder: MeshBuilder) -> BillboardBaker:

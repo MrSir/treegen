@@ -26,13 +26,15 @@ class LodViewFile:
 
     def save(self, folder: SpeciesFolder, lod_objects: Sequence[Any]) -> Path:
         self._spread(lod_objects, LOD_VIEW_SPACING)
-        self._texture_slot(folder, BARK_SLOT, True, False)
-        self._texture_slot(folder, CARDS_SLOT, False, True)
-        for name in (SKELETON_COLLECTION, BILLBOARD_COLLECTION):
-            self._hide(self._bpy.data.collections.get(name))
-        self._relative_images(folder)
-        self._blend_file.save(folder.lods_blend_path)
-        self._spread(lod_objects, 0.0)
+        try:
+            self._texture_slot(folder, BARK_SLOT, True, False)
+            self._texture_slot(folder, CARDS_SLOT, False, True)
+            for name in (SKELETON_COLLECTION, BILLBOARD_COLLECTION):
+                self._hide(self._bpy.data.collections.get(name))
+            self._relative_images(folder)
+            self._blend_file.save(folder.lods_blend_path)
+        finally:
+            self._spread(lod_objects, 0.0)
         return folder.lods_blend_path
 
     def _spread(self, lod_objects: Sequence[Any], spacing: float) -> None:
