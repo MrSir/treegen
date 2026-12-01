@@ -9,6 +9,7 @@ TOOL_DIR = BLENDER_TESTS_DIR.parents[1]
 SOURCE_DIR = TOOL_DIR / "src"
 ARGUMENT_SEPARATOR = "--"
 DEPRECATIONS_AS_ERRORS = "error::DeprecationWarning"
+DISABLED_FAULTHANDLER = "no:faulthandler"
 
 
 class BlenderTestRunner:
@@ -25,7 +26,7 @@ class BlenderTestRunner:
 
     def pytest_arguments(self, options: argparse.Namespace) -> list[str]:
         arguments = [str(self._tests_dir), "-p", "no:cacheprovider", "--rootdir", str(self._tool_dir)]
-        arguments += ["-W", DEPRECATIONS_AS_ERRORS]
+        arguments += ["-W", DEPRECATIONS_AS_ERRORS, "-p", DISABLED_FAULTHANDLER]
         arguments += ["--junitxml", options.junitxml] if options.junitxml else []
         arguments += ["--basetemp", options.basetemp] if options.basetemp else []
         return arguments

@@ -49,7 +49,7 @@ def report(
     try:
         parameters = SpeciesParameterReader().read_file(species)
         generation = create_tree_generator().generate(parameters, seed)
-    except (SpeciesParameterError, LodBudgetError) as error:
+    except (SpeciesParameterError, LodBudgetError, OSError) as error:
         fail(error)
     typer.echo(create_lod_report_formatter().format(parameters, generation))
 

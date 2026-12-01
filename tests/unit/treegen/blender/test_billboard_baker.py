@@ -201,6 +201,62 @@ def test_render_textures_cleans_up_after_a_failed_render(
     baker_parts["pass_materials_factory"].return_value.remove.assert_called_once()
 
 
+@pytest.mark.parametrize("failing_part", ["temporary_directory", "renderer_factory"])
+def test_render_textures_cleans_up_after_a_failure_once_the_scene_exists(
+    failing_part: str,
+    baker_parts: dict[str, MagicMock],
+    billboard_frame: BillboardFrame,
+    species_folder: SpeciesFolder,
+    tmp_path: Path,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    baker_parts["temporary_directory"].return_value.__enter__.return_value = str(tmp_path)
+    baker_parts["temporary_directory"].return_value.__exit__.return_value = False
+    baker_parts[failing_part].side_effect = RuntimeError("step failed")
+    cleanup = mocker.MagicMock()
+    cleanup.attach_mock(baker_parts["scene_factory"].return_value.close, "close")
+    cleanup.attach_mock(baker_parts["pass_materials_factory"].return_value.remove, "remove")
+
+    with pytest.raises(RuntimeError, match="step failed"):
+        BillboardBaker(**baker_parts)._render_textures(mocker.MagicMock(), billboard_frame, species_folder)
+
+    assert [mocker.call.close(), mocker.call.remove()] == cleanup.mock_calls
+    baker_parts["renderer_factory"].return_value.render.assert_not_called()
+
+
+def test_render_textures_removes_the_pass_materials_when_the_scene_fails(
+    baker_parts: dict[str, MagicMock],
+    billboard_frame: BillboardFrame,
+    species_folder: SpeciesFolder,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    baker_parts["scene_factory"].side_effect = RuntimeError("scene failed")
+
+    with pytest.raises(RuntimeError, match="scene failed"):
+        BillboardBaker(**baker_parts)._render_textures(mocker.MagicMock(), billboard_frame, species_folder)
+
+    baker_parts["pass_materials_factory"].return_value.remove.assert_called_once()
+    baker_parts["renderer_factory"].assert_not_called()
+    baker_parts["temporary_directory"].assert_not_called()
+
+
+def test_render_textures_cleans_up_nothing_when_the_pass_materials_fail(
+    baker_parts: dict[str, MagicMock],
+    billboard_frame: BillboardFrame,
+    species_folder: SpeciesFolder,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    baker_parts["pass_materials_factory"].side_effect = RuntimeError("materials failed")
+
+    with pytest.raises(RuntimeError, match="materials failed"):
+        BillboardBaker(**baker_parts)._render_textures(mocker.MagicMock(), billboard_frame, species_folder)
+
+    baker_parts["scene_factory"].assert_not_called()
+    baker_parts["temporary_directory"].assert_not_called()
+    baker_parts["pass_materials_factory"].return_value.remove.assert_not_called()
+    baker_parts["scene_factory"].return_value.close.assert_not_called()
+
+
 def test_create_billboard_baker(bpy: MagicMock, mocker: pytest_mock.MockerFixture) -> None:
     mathutils = mocker.MagicMock()
     modules = mocker.patch.dict(sys.modules, {"bpy": bpy, "mathutils": mathutils})
