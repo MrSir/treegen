@@ -36,11 +36,11 @@ def test_read_file_reads_example_species(example_species_path: Path) -> None:
     expected = SpeciesParameters(
         name=INTEGRATION_EXAMPLE_SPECIES_NAME,
         height=HeightRange(16.0, 22.0),
-        trunk=TrunkParameters(radius=0.28, flare=1.6, taper=0.12),
+        trunk=TrunkParameters(radius=0.28, flare=1.6, taper=0.12, wander=6.0, curve=1.5),
         branch_levels=(
-            BranchLevelParameters(12, 0.3, 55.0, 0.38, 0.45, 0.04, 137.5),
-            BranchLevelParameters(6, 0.2, 45.0, 0.35, 0.55, 0.08, 120.0),
-            BranchLevelParameters(4, 0.15, 40.0, 0.4, 0.6, 0.1, 90.0),
+            BranchLevelParameters(12, 0.3, 55.0, 0.38, 0.45, 0.04, 137.5, wander=20.0, curve=18.0),
+            BranchLevelParameters(6, 0.2, 45.0, 0.35, 0.55, 0.08, 120.0, wander=30.0, curve=25.0),
+            BranchLevelParameters(4, 0.15, 40.0, 0.4, 0.6, 0.1, 90.0, wander=35.0, curve=30.0),
         ),
         crown=CrownEnvelope(((0.0, 0.0), (0.28, 0.0), (0.35, 0.75), (0.6, 1.0), (0.85, 0.7), (1.0, 0.25))),
         leaf_cards=LeafCardParameters(width=0.55, height=0.6, per_metre=12.0, tilt=40.0, atlas_grid=4),

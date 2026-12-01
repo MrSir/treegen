@@ -347,6 +347,26 @@ def test_curve(data: dict[str, float], expected: float) -> None:
     assert expected == SpeciesParameterReader._curve(FieldReader(data, ""))
 
 
+def test_wander_is_non_zero_on_every_example_section(species_data: dict[str, Any]) -> None:
+    sections = [species_data["trunk"], *species_data["branch_levels"]]
+
+    assert [] == [
+        index
+        for index, section in enumerate(sections)
+        if 0.0 == SpeciesParameterReader._wander(FieldReader(section, ""))
+    ]
+
+
+def test_curve_is_non_zero_on_every_example_section(species_data: dict[str, Any]) -> None:
+    sections = [species_data["trunk"], *species_data["branch_levels"]]
+
+    assert [] == [
+        index
+        for index, section in enumerate(sections)
+        if 0.0 == SpeciesParameterReader._curve(FieldReader(section, ""))
+    ]
+
+
 def test_stems() -> None:
     data = {"count": 2, "spacing": 0.1, "splay": 10.0, "upturn": 0.5, "outward_arc": 90.0}
     expected = TrunkStems(count=2, spacing=0.1, splay=10.0, upturn=0.5, outward_arc=90.0)

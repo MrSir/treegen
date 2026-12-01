@@ -73,12 +73,12 @@ INTEGRATION_MISSING_FOLDER = "Missing"
 INTEGRATION_MISSING_BLENDER = "no-blender.exe"
 CLI_MISSING_SPECIES_FILE = "missing.json"
 INTEGRATION_EXAMPLE_REPORT = (
-    "example_broadleaf, height 16.81 m, 373 branches, crown side silhouette 75.1 m2",
+    "example_broadleaf, height 16.81 m, 373 branches, crown side silhouette 73.5 m2",
     "LOD    triangles   budget    bark   cards  card share  branches   card m2  x silh.  budget  status",
-    "LOD0        8954    12000    4738    4216      47.1%        373     703.0    9.36x       -  within budget",
-    "LOD1        5898     6000    2932    2966      50.3%        373     494.7    6.59x       -  within budget",
-    "LOD2        2994     3000    1720    1274      42.6%        261     211.9    2.82x       -  within budget",
-    "LOD3        1494     1500    1070     424      28.4%        170      69.6    0.93x       -  within budget",
+    "LOD0        9880    12000    5190    4690      47.5%        373     782.4   10.65x       -  within budget",
+    "LOD1        5994     6000    2862    3132      52.3%        355     522.5    7.11x       -  within budget",
+    "LOD2        2996     3000    1642    1354      45.2%        245     224.6    3.06x       -  within budget",
+    "LOD3        1490     1500    1028     462      31.0%        161      74.9    1.02x       -  within budget",
 )
 
 ADAPTER_FRAME_AXIS = (1.0, 2.0)
