@@ -5,6 +5,8 @@
 
 Generates low-poly trees from a species parameter file: trunk and branch tubes, leaf cards, four LODs within triangle budgets, and a billboard. Exports FBX through headless Blender. 
 
+Agents: load the treegen skill in [`.claude/skills/treegen/SKILL.md`](.claude/skills/treegen/SKILL.md).
+
 ## Install
 Python 3.14 and Poetry:
 
