@@ -15,7 +15,7 @@ def test_read_restores_written_skeleton(example_generation: TreeGeneration) -> N
 
 
 def test_read_restores_written_multi_stem_skeleton(example_parameters: SpeciesParameters) -> None:
-    trunk = dataclasses.replace(example_parameters.trunk, stems=TrunkStems(**INTEGRATION_SAMPLE_STEMS))
+    trunk = dataclasses.replace(example_parameters.trunk, stems=TrunkStems(**INTEGRATION_SAMPLE_STEMS))  # type: ignore[arg-type]
     parameters = dataclasses.replace(example_parameters, trunk=trunk)
     skeleton = create_tree_generator().generate(parameters, GENERATION_SEED).skeleton
     written = json.loads(json.dumps(SkeletonWriter().write(skeleton)))

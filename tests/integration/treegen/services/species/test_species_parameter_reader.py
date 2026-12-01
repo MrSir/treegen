@@ -316,7 +316,7 @@ def test_read_accepts_integral_float_counts(example_species_data: dict[str, Any]
 
     parameters = SpeciesParameterReader().read(example_species_data)
 
-    assert (12, TrunkStems(**INTEGRATION_SAMPLE_STEMS)) == (parameters.branch_levels[0].count, parameters.trunk.stems)
+    assert (12, TrunkStems(**INTEGRATION_SAMPLE_STEMS)) == (parameters.branch_levels[0].count, parameters.trunk.stems)  # type:ignore[arg-type]
     assert [int, int] == [type(parameters.branch_levels[0].count), type(getattr(parameters.trunk.stems, "count", None))]
 
 
