@@ -11,6 +11,7 @@ from treegen.constants import (
     PARAMETER_FILE_EXTENSION,
     PNG_FILE_EXTENSION,
     SPECIES_EXPORT_FOLDER,
+    SPECIES_REFERENCE_A_FOLDER,
     SPECIES_REFERENCE_FOLDER,
     SPECIES_TEXTURES_FOLDER,
     TREE_MESH_PREFIX,
@@ -41,6 +42,10 @@ class SpeciesFolder:
     @property
     def reference_folder(self) -> Path:
         return self.root / SPECIES_REFERENCE_FOLDER
+
+    @property
+    def reference_a_folder(self) -> Path:
+        return self.root / SPECIES_REFERENCE_A_FOLDER
 
     def reference_render_path(self, view_name: str) -> Path:
         return self.reference_folder / f"{view_name}{PNG_FILE_EXTENSION}"
