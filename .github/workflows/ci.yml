@@ -27,9 +27,9 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          if [[ ! "$PR_TITLE" =~ '^(MAJOR|MINOR|PATCH).*' ]]; then
-            echo "Error: PR title must start with a MAJOR, MINOR, or PATCH identifier, e.g., 'PATCH M03-T23'"
-            exit 1
+          if [[ ! "$PR_TITLE" =~ ^(MAJOR|MINOR|PATCH)([[:space:]]|$) ]]; then
+              echo "Error: PR title must start with a MAJOR, MINOR, or PATCH identifier, e.g., 'PATCH M03-T23'"
+              exit 1
           fi
 
   lint:
