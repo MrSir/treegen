@@ -12,6 +12,7 @@ from treegen.services.imaging.side_by_side import SideBySideError
 from treegen.services.lod.lod_reducer import LodBudgetError
 from treegen.services.review.lod_report import create_lod_report_formatter
 from treegen.services.review.round_sheet import create_round_sheet_builder
+from treegen.services.review.silhouette_score import SilhouetteScoreError, create_silhouette_scorer
 from treegen.services.species.species_folder import SpeciesFolder
 from treegen.services.species.species_parameter_reader import SpeciesParameterError, SpeciesParameterReader
 
@@ -66,3 +67,16 @@ def round_sheet(
         fail(error)
     for path in written:
         typer.echo(f"wrote {path}")
+
+
+@app.command(name="silhouette-score", help="Score the render silhouettes against the reference masks.")
+def silhouette_score(
+    species_dir: Annotated[Path, typer.Option(help="Species folder holding the Reference masks")],
+    renders: Annotated[Path, typer.Option(help="Folder of masks named like the reference masks")],
+) -> None:
+    try:
+        scores = create_silhouette_scorer().score(SpeciesFolder(species_dir), renders)
+    except (PngReadError, SilhouetteScoreError, OSError) as error:
+        fail(error)
+    for score in scores:
+        typer.echo(f"{score.view} IoU {score.iou:.3f}")

@@ -1,6 +1,6 @@
 # CLI Reference
 
-treegen installs one command, `treegen`, with three subcommands. Run it through Poetry from the treegen folder:
+treegen installs one command, `treegen`, with four subcommands. Run it through Poetry from the treegen folder:
 
 ```bash
 poetry run treegen --help
@@ -145,6 +145,35 @@ wrote /home/me/renders/oak_sheets/side.png
 ```
 
 See [Reference Review](Reference-Review) for the image requirements.
+
+---
+
+## `treegen silhouette-score`
+
+Scores how well each render's silhouette matches the reference's.
+
+```
+treegen silhouette-score --species-dir <folder> --renders <folder>
+```
+
+| Option | Required | Description |
+|---|---|---|
+| `--species-dir PATH` | yes | Species folder. Reference masks are the `*_mask.png` files in its `Reference/` subfolder. |
+| `--renders PATH` | yes | Folder of masks named like the reference masks. |
+
+For every reference mask, in alphabetical order, it prints the intersection over union (IoU) of the two silhouettes, 0 to 1, with three decimals. A pixel is covered when its first channel is below 128. It reports only; there is no pass threshold.
+
+```bash
+poetry run treegen silhouette-score --species-dir ~/Trees/Oak --renders ~/renders/oak
+```
+
+```
+structure_front IoU 0.812
+structure_side IoU 0.794
+structure_top IoU 0.655
+```
+
+It exits with `1` when `Reference/` has no mask, a render mask is missing, the two masks differ in size, or both are empty.
 
 ---
 
