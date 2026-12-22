@@ -67,6 +67,7 @@ class TreeGenerator:
             parameters.lod_budgets,
             parameters.leaf_cards.keep_on_dropped_branches,
             create_drop_order(parameters.spread_lod_drops),
+            parameters.trunk.segments_per_metre,
         )
         return TreeGeneration(
             tree_skeleton,

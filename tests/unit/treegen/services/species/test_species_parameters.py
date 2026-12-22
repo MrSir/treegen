@@ -123,3 +123,26 @@ def test_uv_scales_bark_mapping(branch_bark: BranchBarkStrip | None, level: int,
 )
 def test_species_card_area_budget(card_area_budgets: tuple[float, ...], lod: int, expected: float | None) -> None:
     assert expected == make_species(card_area_budgets).card_area_budget(lod)
+
+
+@pytest.mark.parametrize(
+    ("end_angle", "position", "expected"),
+    [
+        (None, 0.0, 80.0),
+        (None, 1.0, 80.0),
+        (0.0, 0.0, 80.0),
+        (0.0, 0.25, 60.0),
+        (0.0, 1.0, 0.0),
+        (180.0, 0.5, 130.0),
+        (80.0, 0.5, 80.0),
+        (0.0, -1.0, 80.0),
+        (0.0, 2.0, 0.0),
+        (0.0, float("-inf"), 80.0),
+        (0.0, float("inf"), 0.0),
+        (0.0, float("nan"), 80.0),
+    ],
+)
+def test_angle_at_changes_linearly_to_the_end_angle(end_angle: float | None, position: float, expected: float) -> None:
+    level = BranchLevelParameters(6, 0.2, 80.0, 0.3, 0.5, 0.0, 120.0, end_angle=end_angle)
+
+    assert pytest.approx(expected) == level.angle_at(position)

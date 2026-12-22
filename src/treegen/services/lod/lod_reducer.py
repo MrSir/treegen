@@ -130,13 +130,18 @@ class LodReducer:
         budgets: Iterable[int],
         keep_dropped_cards: bool = False,
         drop_order: BranchDropOrder | None = None,
+        trunk_segments_per_metre: Sequence[float] = (),
     ) -> tuple[LodSelection, ...]:
         ranking = (drop_order or ThinnestFirstDropOrder()).ranking(skeleton, branches)
         reference_radius = skeleton.nodes[0].radius
         kept = frozenset(branch.identifier for branch in branches)
         selections = []
         for settings, budget in zip(self._lod_settings, budgets):
-            resolution = TubeResolution(settings, reference_radius)
+            resolution = TubeResolution(
+                settings,
+                reference_radius,
+                trunk_segments_per_metre[settings.lod] if settings.lod < len(trunk_segments_per_metre) else None,
+            )
             search = LodLevelSearch(
                 branches,
                 cards,

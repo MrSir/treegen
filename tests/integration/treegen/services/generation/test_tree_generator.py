@@ -63,3 +63,19 @@ def test_generate_places_no_cards_on_bare_twigs(
     actual = create_tree_generator().generate(parameters, GENERATION_SEED, example_generation.skeleton)
 
     assert [0] * LOD_COUNT == [lod.card_triangle_count for lod in actual.lods]
+
+
+def test_generate_applies_the_trunk_ring_density_to_the_given_lods_only(
+    example_parameters: SpeciesParameters,
+    example_generation: TreeGeneration,
+) -> None:
+    trunk = dataclasses.replace(example_parameters.trunk, segments_per_metre=(4.0,))
+
+    generation = create_tree_generator().generate(
+        dataclasses.replace(example_parameters, trunk=trunk),
+        GENERATION_SEED,
+    )
+
+    assert generation.lods[0].triangle_count <= example_parameters.lod_budgets[0]
+    assert generation.lods[0].bark != example_generation.lods[0].bark
+    assert generation.lods[1:] == example_generation.lods[1:]

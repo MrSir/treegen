@@ -27,9 +27,11 @@ from treegen.services.geometry import vector_math
 from treegen.services.geometry.polyline import Polyline
 from treegen.services.geometry.vector_math import Vector3
 from treegen.services.skeleton.branch_skeleton import BranchSkeleton, SkeletonNode
+from treegen.services.skeleton.gnarl_offsets import GnarlOffsets
 from treegen.services.species.species_parameters import (
     BranchLevelParameters,
     CrownEnvelope,
+    Gnarl,
     SpeciesParameters,
     TrunkFork,
     TrunkParameters,
@@ -64,6 +66,7 @@ class GrowthRequest:
     kink: Kink | None = None
     curve: float = 0.0
     outward: Outward | None = None
+    gnarl: Gnarl | None = None
 
 
 @dataclass(frozen=True)
@@ -145,6 +148,7 @@ class SkeletonBuilder:
             wander=math.radians(trunk.wander),
             curve=math.radians(trunk.curve),
             outward=Outward(outward, math.radians(stems.outward_arc)),
+            gnarl=trunk.gnarl,
         )
 
     def _trunk_request(self, trunk: TrunkParameters, height: float, rng: random.Random) -> GrowthRequest:
@@ -165,6 +169,7 @@ class SkeletonBuilder:
             wander=math.radians(trunk.wander),
             kink=kink,
             curve=math.radians(trunk.curve),
+            gnarl=trunk.gnarl,
         )
 
     @staticmethod
@@ -200,6 +205,7 @@ class SkeletonBuilder:
             radius_at=lambda t: self._leader_radius(trunk_parameters, start + (1.0 - start) * t, True),
             wander=trunk_request.wander,
             curve=trunk_request.curve,
+            gnarl=trunk_request.gnarl,
         )
         return [self._grow(nodes, request, rng)]
 
@@ -226,6 +232,7 @@ class SkeletonBuilder:
         heading = request.direction
         bend = (0.0, 0.0, 0.0)
         curl_axis = self._curl_axis(request, rng)
+        gnarl = GnarlOffsets(request.gnarl, rng)
         along = request.start_length
         nodes.append(SkeletonNode(position, request.radius_at(0.0), request.parent_index, request.level, along))
         indices = [len(nodes) - 1]
@@ -237,7 +244,15 @@ class SkeletonBuilder:
             direction = vector_math.normalize(vector_math.add(heading, bend))
             position = vector_math.add(position, vector_math.scale(direction, step))
             along += step
-            nodes.append(SkeletonNode(position, request.radius_at(span / spans), indices[-1], request.level, along))
+            nodes.append(
+                SkeletonNode(
+                    vector_math.add(position, gnarl.at(span * step, heading)),
+                    request.radius_at(span / spans),
+                    indices[-1],
+                    request.level,
+                    along,
+                ),
+            )
             indices.append(len(nodes) - 1)
         return GrownBranch(tuple(indices), request.length, request.outward)
 
@@ -334,7 +349,7 @@ class SkeletonBuilder:
             * level.length_scale_at(sample.position[2] / height)
         )
         roll = math.radians(child * level.twist + rng.uniform(-level.twist_jitter, level.twist_jitter))
-        angle = math.radians(level.angle * (1.0 + rng.uniform(-level.angle_jitter, level.angle_jitter)))
+        angle = math.radians(level.angle_at(slot) * (1.0 + rng.uniform(-level.angle_jitter, level.angle_jitter)))
         if length < MIN_BRANCH_LENGTH:
             return None
         lower = nodes[parent.node_indices[sample.segment]]
@@ -352,6 +367,7 @@ class SkeletonBuilder:
             radius_at=lambda t: self._branch_radius(base_radius, t),
             wander=math.radians(level.wander),
             curve=math.radians(level.curve),
+            gnarl=level.gnarl,
         )
 
     @staticmethod

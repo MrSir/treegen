@@ -2,6 +2,7 @@ import pytest
 import pytest_mock
 
 from tests.constants import LOD_REFERENCE_RADIUS
+from treegen.constants import TRUNK_LEVEL
 from treegen.services.lod.lod_settings import LodSettings, TubeResolution, default_lod_settings
 from treegen.services.skeleton.branch_skeleton import Branch
 
@@ -42,7 +43,7 @@ def test_triangles_multiplies_rings_and_spans(mocker: pytest_mock.MockerFixture)
 
     assert 30 == resolution.triangles(Branch(1, 1, (0, 1), 0, 2.0, 0.1))
     ring_segments.assert_called_once_with(0.1)
-    spans.assert_called_once_with(2.0)
+    spans.assert_called_once_with(2.0, 1)
 
 
 def test_triangles_is_zero_for_degenerate_branch(mocker: pytest_mock.MockerFixture) -> None:
@@ -53,3 +54,24 @@ def test_triangles_is_zero_for_degenerate_branch(mocker: pytest_mock.MockerFixtu
     assert 0 == resolution.triangles(Branch(1, 1, (0,), 0, 0.0, 0.1))
     ring_segments.assert_not_called()
     spans.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("trunk_density", "level", "expected"),
+    [
+        (6.0, TRUNK_LEVEL, 12),
+        (0.1, TRUNK_LEVEL, 1),
+        (20.0, TRUNK_LEVEL, 40),
+        (6.0, 1, 3),
+        (6.0, None, 3),
+        (None, TRUNK_LEVEL, 3),
+    ],
+)
+def test_spans_uses_the_trunk_density_for_the_trunk_only(
+    trunk_density: float | None,
+    level: int | None,
+    expected: int,
+) -> None:
+    resolution = TubeResolution(LodSettings(0, 10, 1.5, 1.0), LOD_REFERENCE_RADIUS, trunk_density)
+
+    assert expected == resolution.spans(2.0, level)

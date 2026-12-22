@@ -59,7 +59,7 @@ def test_mesh_branch_adds_rings_and_triangles(mocker: pytest_mock.MockerFixture)
     TubeMesher()._mesh_branch(builder, skeleton, branch, resolution, uv_scales)
 
     rings.assert_called_once_with(skeleton, branch, 1)
-    resolution.spans.assert_called_once_with(2.0)
+    resolution.spans.assert_called_once_with(2.0, 2)
     resolution.ring_segments.assert_called_once_with(0.8)
     uv_scales.bark_mapping.assert_called_once_with(2)
     frames.assert_called_once_with([(0.0, 0.0, 0.0), (0.0, 0.0, 2.0)])

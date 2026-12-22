@@ -99,6 +99,7 @@ def test_generate_places_cards_on_leafy_top_level_branches_and_meshes_lods(
         parameters.lod_budgets,
         parameters.leaf_cards.keep_on_dropped_branches,
         create_drop_order.return_value,
+        parameters.trunk.segments_per_metre,
     )
     assert [
         mocker.call(skeleton, (leafy, bare, lower), first_selection, parameters),

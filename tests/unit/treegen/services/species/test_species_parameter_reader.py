@@ -16,6 +16,7 @@ from treegen.services.species.species_parameters import (
     BranchBarkStrip,
     BranchLevelParameters,
     CrownEnvelope,
+    Gnarl,
     HeightRange,
     LeafCardParameters,
     TrunkFork,
@@ -531,3 +532,101 @@ def test_lod_budgets(data: dict[str, Any], expected: tuple[int, ...], reader: Sp
 )
 def test_card_area_budgets(data: dict[str, Any], expected: tuple[float, ...], reader: SpeciesParameterReader) -> None:
     assert expected == reader._card_area_budgets(FieldReader(data, ""))
+
+
+def test_trunk_with_gnarl_and_ring_density(reader: SpeciesParameterReader) -> None:
+    data = {
+        "radius": 0.3,
+        "flare": 1.5,
+        "taper": 0.1,
+        "gnarl": {"amplitude": 0.02, "spacing": 0.45},
+        "segments_per_metre": [6, 3.0],
+    }
+    expected = TrunkParameters(
+        radius=0.3,
+        flare=1.5,
+        taper=0.1,
+        gnarl=Gnarl(amplitude=0.02, spacing=0.45),
+        segments_per_metre=(6.0, 3.0),
+    )
+
+    assert expected == reader._trunk(FieldReader(data, "trunk"))
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        ({}, ()),
+        ({"segments_per_metre": [0.1]}, (0.1,)),
+        ({"segments_per_metre": [20.0, 20.0, 20.0, 20.0]}, (20.0, 20.0, 20.0, 20.0)),
+    ],
+)
+def test_segments_per_metre(data: dict[str, Any], expected: tuple[float, ...]) -> None:
+    assert expected == SpeciesParameterReader._segments_per_metre(FieldReader(data, "trunk"))
+
+
+@pytest.mark.parametrize(
+    ("value", "field"),
+    [
+        ([], "trunk.segments_per_metre"),
+        ([1.0, 1.0, 1.0, 1.0, 1.0], "trunk.segments_per_metre"),
+        (6.0, "trunk.segments_per_metre"),
+        ([0.0], "trunk.segments_per_metre[0]"),
+        ([6.0, 20.1], "trunk.segments_per_metre[1]"),
+        ([-1.0], "trunk.segments_per_metre[0]"),
+        ([float("nan")], "trunk.segments_per_metre[0]"),
+        ([float("inf")], "trunk.segments_per_metre[0]"),
+        ([True], "trunk.segments_per_metre[0]"),
+        (["6"], "trunk.segments_per_metre[0]"),
+    ],
+)
+def test_segments_per_metre_rejects_invalid(value: Any, field: str) -> None:
+    with pytest.raises(SpeciesParameterError) as error:
+        SpeciesParameterReader._segments_per_metre(FieldReader({"segments_per_metre": value}, "trunk"))
+
+    assert field == error.value.field_path
+
+
+@pytest.mark.parametrize(("amplitude", "spacing"), [(0.0, 0.25), (1.0, 10.0), (0.1, 1.4)])
+def test_gnarl(amplitude: float, spacing: float) -> None:
+    data = {"amplitude": amplitude, "spacing": spacing}
+
+    assert Gnarl(amplitude, spacing) == SpeciesParameterReader._gnarl(FieldReader(data, "gnarl"))
+
+
+@pytest.mark.parametrize(
+    ("data", "field"),
+    [
+        ({"spacing": 1.0}, "gnarl.amplitude"),
+        ({"amplitude": 0.1}, "gnarl.spacing"),
+        ({"amplitude": -0.01, "spacing": 1.0}, "gnarl.amplitude"),
+        ({"amplitude": 1.01, "spacing": 1.0}, "gnarl.amplitude"),
+        ({"amplitude": float("nan"), "spacing": 1.0}, "gnarl.amplitude"),
+        ({"amplitude": 0.1, "spacing": 0.0}, "gnarl.spacing"),
+        ({"amplitude": 0.1, "spacing": 0.24}, "gnarl.spacing"),
+        ({"amplitude": 0.1, "spacing": 10.1}, "gnarl.spacing"),
+        ({"amplitude": 0.1, "spacing": float("inf")}, "gnarl.spacing"),
+    ],
+)
+def test_gnarl_rejects_invalid(data: dict[str, float], field: str) -> None:
+    with pytest.raises(SpeciesParameterError) as error:
+        SpeciesParameterReader._gnarl(FieldReader(data, "gnarl"))
+
+    assert field == error.value.field_path
+
+
+@pytest.mark.parametrize("end_angle", [0.0, 90.0, 180.0])
+def test_branch_level_with_end_angle_and_gnarl(end_angle: float, reader: SpeciesParameterReader) -> None:
+    data = {**BRANCH_LEVEL_DATA, "end_angle": end_angle, "gnarl": {"amplitude": 0.1, "spacing": 1.0}}
+
+    level = reader._branch_level(FieldReader(data, "level"))
+
+    assert (end_angle, Gnarl(0.1, 1.0)) == (level.end_angle, level.gnarl)
+
+
+@pytest.mark.parametrize("end_angle", [-1.0, 181.0, float("nan"), float("inf"), True, "0"])
+def test_branch_level_rejects_invalid_end_angle(end_angle: Any, reader: SpeciesParameterReader) -> None:
+    with pytest.raises(SpeciesParameterError) as error:
+        reader._branch_level(FieldReader({**BRANCH_LEVEL_DATA, "end_angle": end_angle}, "level"))
+
+    assert "level.end_angle" == error.value.field_path
