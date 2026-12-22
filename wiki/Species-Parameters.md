@@ -92,10 +92,25 @@ The seed picks a height uniformly between `min` and `max`. After the skeleton is
 | `curve` | number | no | `0..90` | `0` | Steady bend in one random direction, in degrees per metre. |
 | `fork` | object | no | | none | Splits the trunk into two leaders. See [`fork`](#fork). |
 | `stems` | object | no | | none | Grows several trunks from the ground. See [`stems`](#stems). |
+| `gnarl` | object | no | | none | Small kinks. See [`gnarl`](#gnarl). |
+| `segments_per_metre` | list of 1–4 numbers | no | `0.1..20` each | none | Mesh rings per metre of the trunk at LOD0, LOD1 and so on, in place of the standard density. Missing LODs keep the standard. More rings show finer trunk `gnarl` and cost triangles from the LOD budget. |
 
 `fork` and `stems` can't both be set.
 
 The trunk also leans by a random 0–3° in a random direction.
+
+### `gnarl`
+
+Small side-to-side kinks that do not add up, so a branch keeps its course. Allowed on `trunk` and on every `branch_levels` entry.
+
+| Key | Type | Range | Description |
+|---|---|---|---|
+| `amplitude` | number | `0..1` | Distance of each kink from the smooth path, in metres. |
+| `spacing` | number | `0.25..10` | Distance between kinks along the branch, in metres. Kinks closer than the LOD ring spacing (about 0.67 m at LOD0) are lost. |
+
+```json
+"gnarl": {"amplitude": 0.1, "spacing": 1.4}
+```
 
 ### `fork`
 
@@ -143,6 +158,7 @@ A list of 1 to 4 levels. Level 1 grows from the trunk, level 2 from level 1, and
 | `start` | number | yes | `0..0.95` | | Where children start along the parent, as a fraction of its length. Children are spread from here to 97 % of the parent's length. |
 | `angle` | number | yes | `0..180` | | Angle between child and parent, in degrees. `90` is perpendicular. Values above 90 point backwards or downwards. |
 | `length_ratio` | number | yes | `0.01..2` | | Child length as a fraction of the parent's length. On level 1 this is also multiplied by the [crown](#crown) width at that height. |
+| `end_angle` | number | no | `0..180` | same as `angle` | Angle of the children near the parent's tip. The angle changes linearly from `angle` at `start` to `end_angle`, so a smaller value turns branches upwards towards the top of a trunk. |
 | `radius_ratio` | number | yes | `0.01..1` | | Child base radius as a fraction of the parent's radius where the child attaches. Branches taper to 25 % of their base radius at the tip. |
 | `gravity_bend` | number | yes | `-5..5` | | Pull downwards per metre. Positive values droop, negative values curve upwards. Typical values are 0.02–0.3. |
 | `twist` | number | yes | `0..360` | | Rotation around the parent from one child to the next, in degrees. `137.5` (the golden angle) gives natural spiral spacing. `180` gives alternate (left and right) branching. |
@@ -151,6 +167,7 @@ A list of 1 to 4 levels. Level 1 grows from the trunk, level 2 from level 1, and
 | `twist_jitter` | number | no | `0..180` | `20` | Random variation of each child's twist, ± degrees. |
 | `angle_jitter` | number | no | `0..1` | `0.15` | Random variation of `angle`, as a ± fraction. |
 | `length_jitter` | number | no | `0..1` | `0.15` | Random variation of the length, as a ± fraction. |
+| `gnarl` | object | no | | none | Small kinks. See [`gnarl`](#gnarl). |
 | `bare` | object | no | | none | Shortens branches low on the tree and keeps them free of leaves. See [`bare`](#bare). |
 
 Each child's position along the parent is also jittered by up to ±40 % of the even spacing. Children shorter than 5 cm are skipped.

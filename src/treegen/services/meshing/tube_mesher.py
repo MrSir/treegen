@@ -42,7 +42,7 @@ class TubeMesher:
     ) -> None:
         if branch.length < GEOMETRY_EPSILON:
             return
-        rings = self._rings(skeleton, branch, resolution.spans(branch.length))
+        rings = self._rings(skeleton, branch, resolution.spans(branch.length, branch.level))
         segments = resolution.ring_segments(branch.base_radius)
         first_vertex = builder.vertex_count
         mapping = uv_scales.bark_mapping(branch.level)

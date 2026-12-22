@@ -33,9 +33,12 @@ from treegen.constants import (
     CROWN_WIDTH_FRACTION_LIMITS,
     CURVE_LIMITS,
     DEFAULT_LOD_BUDGETS,
+    GNARL_AMPLITUDE_LIMITS,
+    GNARL_SPACING_LIMITS,
     HEIGHT_LIMITS,
     LOD_BUDGET_LIMITS,
     LOD_COUNT,
+    SEGMENTS_PER_METRE_LIMITS,
     TRUNK_FLARE_LIMITS,
     TRUNK_FORK_ANGLE_LIMITS,
     TRUNK_FORK_AT_LIMITS,
@@ -54,6 +57,7 @@ from treegen.services.species.species_parameters import (
     BranchBarkStrip,
     BranchLevelParameters,
     CrownEnvelope,
+    Gnarl,
     HeightRange,
     LeafCardParameters,
     SpeciesParameters,
@@ -215,6 +219,22 @@ class SpeciesParameterReader:
             fork=self._fork(fields.section("fork")) if fields.has("fork") else None,
             curve=self._curve(fields),
             stems=self._stems(fields.section("stems")) if fields.has("stems") else None,
+            gnarl=self._gnarl(fields.section("gnarl")) if fields.has("gnarl") else None,
+            segments_per_metre=self._segments_per_metre(fields),
+        )
+
+    @staticmethod
+    def _segments_per_metre(fields: FieldReader) -> tuple[float, ...]:
+        if not fields.has("segments_per_metre"):
+            return ()
+        values = fields.sequence("segments_per_metre", (1, LOD_COUNT))
+        return tuple(values.element_number(index, SEGMENTS_PER_METRE_LIMITS) for index in range(len(values.raw)))
+
+    @staticmethod
+    def _gnarl(fields: FieldReader) -> Gnarl:
+        return Gnarl(
+            amplitude=fields.number("amplitude", GNARL_AMPLITUDE_LIMITS),
+            spacing=fields.number("spacing", GNARL_SPACING_LIMITS),
         )
 
     @staticmethod
@@ -273,6 +293,8 @@ class SpeciesParameterReader:
                 BRANCH_LENGTH_JITTER_FRACTION,
             ),
             bare=self._bare(fields.section("bare")) if fields.has("bare") else None,
+            end_angle=fields.number("end_angle", BRANCH_ANGLE_LIMITS) if fields.has("end_angle") else None,
+            gnarl=self._gnarl(fields.section("gnarl")) if fields.has("gnarl") else None,
         )
 
     @staticmethod

@@ -1,4 +1,5 @@
 from treegen.constants import BARK_SLOT, CARDS_SLOT, COLOUR_MAP_SUFFIX, NORMAL_MAP_SUFFIX, ROUGHNESS_MAP_SUFFIX
+from treegen.services.species.species_parameters import TrunkFork
 
 SPECIES_EXAMPLES_FOLDER = "examples"
 SPECIES_EXAMPLE_FILE_NAME = "example_broadleaf.json"
@@ -103,3 +104,12 @@ INTEGRATION_FBX_CONTENT = b"fbx"
 INTEGRATION_VIEW_SIZE = (2, 2)
 INTEGRATION_VIEW_CHANNELS = 4
 INTEGRATION_ATLAS_SHAPE = (2, 4, 4)
+
+GNARL_SEEDS = range(20)
+GNARL_EXTREMES = ((0.0, 0.25), (0.022, 0.45), (0.11, 1.1), (1.0, 0.25), (1.0, 10.0))
+GNARL_TOLERANCE = 1e-9
+GNARLED_FORK = TrunkFork(at=0.4, angle=30.0, radius_ratio=0.8)
+LEADER_GNARL = (1.0, 1.1)
+ANGLE_TOLERANCE = 1e-4
+FORKED_SEEDS = range(3)
+FORK_EXTREMES = ((0.05, 0.0, 0.1), (0.4, 30.0, 0.8), (0.95, 90.0, 1.0))

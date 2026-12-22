@@ -202,7 +202,7 @@ def test_reducer_reduce_builds_one_selection_per_budget(
         LodSelection(second, tube_resolution.return_value, frozenset({0}), (), 40),
     ) == selections
     drop_order.ranking.assert_called_once_with(skeleton, branches)
-    assert [mocker.call(first, 0.3), mocker.call(second, 0.3)] == tube_resolution.call_args_list
+    assert [mocker.call(first, 0.3, None), mocker.call(second, 0.3, None)] == tube_resolution.call_args_list
     assert [
         mocker.call(
             branches,
@@ -238,7 +238,7 @@ def test_reducer_reduce_uses_default_drop_order_and_share_limit(
 
     card_share_limit.assert_called_once_with(0.7)
     thinnest_first.return_value.ranking.assert_called_once_with(skeleton, branches)
-    tube_resolution.assert_called_once_with(settings, skeleton.nodes[0].radius)
+    tube_resolution.assert_called_once_with(settings, skeleton.nodes[0].radius, None)
     level_search.assert_called_once_with(
         branches,
         (),
@@ -283,3 +283,36 @@ def test_reducer_fit_raises_when_trunk_exceeds_budget(
     with pytest.raises(LodBudgetError, match="LOD2 needs 40 triangles .*5 ring segments, 0.4 segments per metre.* 30"):
         LodReducer([])._fit(search, frozenset({0, 1}), LodSettings(2, 5, 0.4, 0.5), 30)
     search.without.assert_called_once_with(frozenset({0, 1}), [branches[1]])
+
+
+@pytest.mark.parametrize(
+    ("densities", "expected"),
+    [
+        ((), (None, None)),
+        ((6.0,), (6.0, None)),
+        ((6.0, 3.0), (6.0, 3.0)),
+        ((6.0, 3.0, 2.0, 1.0), (6.0, 3.0)),
+    ],
+)
+def test_reducer_reduce_gives_each_lod_its_trunk_density(
+    densities: tuple[float, ...],
+    expected: tuple[float | None, ...],
+    mocker: pytest_mock.MockerFixture,
+    branches: tuple[Branch, ...],
+) -> None:
+    tube_resolution = mocker.patch("treegen.services.lod.lod_reducer.TubeResolution")
+    level_search = mocker.patch("treegen.services.lod.lod_reducer.LodLevelSearch")
+    fit = mocker.patch("treegen.services.lod.lod_reducer.LodReducer._fit", return_value=frozenset({0}))
+    skeleton = mocker.MagicMock()
+    skeleton.nodes[0].radius = 0.3
+    first = LodSettings(0, 10, 1.5, 1.0)
+    second = LodSettings(1, 7, 0.75, 0.5)
+
+    LodReducer([first, second]).reduce(skeleton, branches, (), [100, 50], trunk_segments_per_metre=densities)
+
+    assert [
+        mocker.call(first, 0.3, expected[0]),
+        mocker.call(second, 0.3, expected[1]),
+    ] == tube_resolution.call_args_list
+    assert 2 == level_search.call_count
+    assert 2 == fit.call_count

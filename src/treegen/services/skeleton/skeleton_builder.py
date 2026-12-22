@@ -27,9 +27,11 @@ from treegen.services.geometry import vector_math
 from treegen.services.geometry.polyline import Polyline
 from treegen.services.geometry.vector_math import Vector3
 from treegen.services.skeleton.branch_skeleton import BranchSkeleton, SkeletonNode
+from treegen.services.skeleton.gnarl_offsets import GnarlOffsets
 from treegen.services.species.species_parameters import (
     BranchLevelParameters,
     CrownEnvelope,
+    Gnarl,
     SpeciesParameters,
     TrunkFork,
     TrunkParameters,
@@ -64,6 +66,7 @@ class GrowthRequest:
     kink: Kink | None = None
     curve: float = 0.0
     outward: Outward | None = None
+    gnarl: Gnarl | None = None
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,14 @@ class GrownBranch:
     node_indices: tuple[int, ...]
     length: float
     outward: Outward | None = None
+    bumps: tuple[Vector3, ...] = ()
+
+    def smooth_length(self, polyline: Polyline) -> float:
+        return self.length if self.bumps else polyline.length
+
+    def smooth_position(self, nodes: list[SkeletonNode], index: int) -> Vector3:
+        position = nodes[self.node_indices[index]].position
+        return vector_math.subtract(position, self.bumps[index]) if self.bumps else position
 
 
 @dataclass(frozen=True)
@@ -145,6 +156,7 @@ class SkeletonBuilder:
             wander=math.radians(trunk.wander),
             curve=math.radians(trunk.curve),
             outward=Outward(outward, math.radians(stems.outward_arc)),
+            gnarl=trunk.gnarl,
         )
 
     def _trunk_request(self, trunk: TrunkParameters, height: float, rng: random.Random) -> GrowthRequest:
@@ -165,6 +177,7 @@ class SkeletonBuilder:
             wander=math.radians(trunk.wander),
             kink=kink,
             curve=math.radians(trunk.curve),
+            gnarl=trunk.gnarl,
         )
 
     @staticmethod
@@ -186,8 +199,12 @@ class SkeletonBuilder:
         if kink is None:
             return []
         fork_node = nodes[trunk.node_indices[kink.span]]
-        below = nodes[trunk.node_indices[kink.span - 1]]
-        before = vector_math.normalize(vector_math.subtract(fork_node.position, below.position))
+        before = vector_math.normalize(
+            vector_math.subtract(
+                trunk.smooth_position(nodes, kink.span),
+                trunk.smooth_position(nodes, kink.span - 1),
+            ),
+        )
         start = kink.span / (len(trunk.node_indices) - 1)
         request = GrowthRequest(
             start_position=fork_node.position,
@@ -200,6 +217,7 @@ class SkeletonBuilder:
             radius_at=lambda t: self._leader_radius(trunk_parameters, start + (1.0 - start) * t, True),
             wander=trunk_request.wander,
             curve=trunk_request.curve,
+            gnarl=trunk_request.gnarl,
         )
         return [self._grow(nodes, request, rng)]
 
@@ -226,9 +244,11 @@ class SkeletonBuilder:
         heading = request.direction
         bend = (0.0, 0.0, 0.0)
         curl_axis = self._curl_axis(request, rng)
+        gnarl = GnarlOffsets(request.gnarl, rng)
         along = request.start_length
         nodes.append(SkeletonNode(position, request.radius_at(0.0), request.parent_index, request.level, along))
         indices = [len(nodes) - 1]
+        bumps: list[Vector3] = [(0.0, 0.0, 0.0)]
         for span in range(1, spans + 1):
             heading = self._kinked(heading, request.kink, span)
             heading = self._curled(heading, curl_axis, request.curve * step)
@@ -237,9 +257,23 @@ class SkeletonBuilder:
             direction = vector_math.normalize(vector_math.add(heading, bend))
             position = vector_math.add(position, vector_math.scale(direction, step))
             along += step
-            nodes.append(SkeletonNode(position, request.radius_at(span / spans), indices[-1], request.level, along))
+            bumps.append(gnarl.at(span * step, heading))
+            nodes.append(
+                SkeletonNode(
+                    vector_math.add(position, bumps[-1]),
+                    request.radius_at(span / spans),
+                    indices[-1],
+                    request.level,
+                    along,
+                ),
+            )
             indices.append(len(nodes) - 1)
-        return GrownBranch(tuple(indices), request.length, request.outward)
+        return GrownBranch(
+            tuple(indices),
+            request.length,
+            request.outward,
+            () if request.gnarl is None else tuple(bumps),
+        )
 
     @staticmethod
     def _curl_axis(request: GrowthRequest, rng: random.Random) -> Vector3 | None:
@@ -289,27 +323,33 @@ class SkeletonBuilder:
         return [self._grow(nodes, request, rng) for request in requests if request is not None]
 
     @staticmethod
+    def _fork_offset(nodes: list[SkeletonNode], parent: GrownBranch) -> float:
+        first = nodes[parent.node_indices[0]]
+        return first.length_from_base if first.level == TRUNK_LEVEL else 0.0
+
+    @staticmethod
     def _child_span(
         nodes: list[SkeletonNode],
         parent: GrownBranch,
         polyline: Polyline,
         level: BranchLevelParameters,
     ) -> ChildSpan:
-        first = nodes[parent.node_indices[0]]
-        if first.level != TRUNK_LEVEL or first.length_from_base <= 0.0:
+        offset = SkeletonBuilder._fork_offset(nodes, parent)
+        if offset <= 0.0:
             return ChildSpan(
                 level.start * polyline.length,
                 BRANCH_END_FRACTION * polyline.length,
                 level.count,
                 parent.length,
             )
-        offset = first.length_from_base
-        path = offset + polyline.length
+        smooth_length = parent.smooth_length(polyline)
+        path = offset + smooth_length
         low = max(level.start * path, offset)
         high = BRANCH_END_FRACTION * path
         full = (BRANCH_END_FRACTION - level.start) * path
         count = round(level.count * (high - low) / full) if high > low and full > 0.0 else 0
-        return ChildSpan(low - offset, high - offset, count, path)
+        stretch = polyline.length / smooth_length
+        return ChildSpan((low - offset) * stretch, (high - offset) * stretch, count, path)
 
     def _child_request(
         self,
@@ -334,16 +374,20 @@ class SkeletonBuilder:
             * level.length_scale_at(sample.position[2] / height)
         )
         roll = math.radians(child * level.twist + rng.uniform(-level.twist_jitter, level.twist_jitter))
-        angle = math.radians(level.angle * (1.0 + rng.uniform(-level.angle_jitter, level.angle_jitter)))
-        if length < MIN_BRANCH_LENGTH:
-            return None
         lower = nodes[parent.node_indices[sample.segment]]
         upper = nodes[parent.node_indices[sample.segment + 1]]
+        start_length = lower.length_from_base + (upper.length_from_base - lower.length_from_base) * sample.fraction
+        angle = math.radians(
+            level.angle_at(self._position_on_path(nodes, parent, span, level, start_length, slot))
+            * (1.0 + rng.uniform(-level.angle_jitter, level.angle_jitter)),
+        )
+        if length < MIN_BRANCH_LENGTH:
+            return None
         base_radius = level.radius_ratio * (lower.radius + (upper.radius - lower.radius) * sample.fraction)
         parent_direction = polyline.direction(sample.segment)
         return GrowthRequest(
             start_position=sample.position,
-            start_length=lower.length_from_base + vector_math.distance(lower.position, sample.position),
+            start_length=start_length,
             parent_index=parent.node_indices[sample.segment],
             direction=self._child_direction(parent, parent_direction, roll, angle),
             length=length,
@@ -352,7 +396,22 @@ class SkeletonBuilder:
             radius_at=lambda t: self._branch_radius(base_radius, t),
             wander=math.radians(level.wander),
             curve=math.radians(level.curve),
+            gnarl=level.gnarl,
         )
+
+    def _position_on_path(
+        self,
+        nodes: list[SkeletonNode],
+        parent: GrownBranch,
+        span: ChildSpan,
+        level: BranchLevelParameters,
+        along: float,
+        slot: float,
+    ) -> float:
+        if self._fork_offset(nodes, parent) <= 0.0:
+            return slot
+        start = level.start * span.reference_length
+        return (along - start) / (BRANCH_END_FRACTION * span.reference_length - start)
 
     @staticmethod
     def _child_direction(parent: GrownBranch, parent_direction: Vector3, roll: float, angle: float) -> Vector3:

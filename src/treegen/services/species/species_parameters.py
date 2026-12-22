@@ -17,6 +17,12 @@ class HeightRange:
 
 
 @dataclass(frozen=True)
+class Gnarl:
+    amplitude: float
+    spacing: float
+
+
+@dataclass(frozen=True)
 class TrunkFork:
     at: float
     angle: float
@@ -41,6 +47,8 @@ class TrunkParameters:
     fork: TrunkFork | None = None
     curve: float = 0.0
     stems: TrunkStems | None = None
+    gnarl: Gnarl | None = None
+    segments_per_metre: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -58,9 +66,16 @@ class BranchLevelParameters:
     angle_jitter: float = BRANCH_ANGLE_JITTER_FRACTION
     length_jitter: float = BRANCH_LENGTH_JITTER_FRACTION
     bare: "BareBranches | None" = None
+    end_angle: float | None = None
+    gnarl: Gnarl | None = None
 
     def is_bare_at(self, height_fraction: float) -> bool:
         return self.bare is not None and height_fraction < self.bare.below
+
+    def angle_at(self, position: float) -> float:
+        if self.end_angle is None:
+            return self.angle
+        return self.angle + (self.end_angle - self.angle) * min(1.0, max(0.0, position))
 
     def length_scale_at(self, height_fraction: float) -> float:
         return cast(BareBranches, self.bare).length if self.is_bare_at(height_fraction) else 1.0
