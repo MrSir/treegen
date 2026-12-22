@@ -13,6 +13,7 @@ from treegen.services.build.build_request import BuildRequestError
 from treegen.services.imaging.png_reader import PngReadError
 from treegen.services.imaging.side_by_side import SideBySideError
 from treegen.services.lod.lod_reducer import LodBudgetError
+from treegen.services.review.silhouette_score import SilhouetteScore, SilhouetteScoreError
 from treegen.services.species.species_folder import SpeciesFolder
 from treegen.services.species.species_parameter_reader import SpeciesParameterError
 
@@ -270,3 +271,35 @@ def test_round_sheet_reports_errors(
     assert "error: bad png\n" == result.stderr
     assert "" == result.stdout
     create_builder.return_value.build.assert_called_once()
+
+
+def test_silhouette_score(runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture) -> None:
+    create_scorer = mocker.patch(f"{APP}.create_silhouette_scorer")
+    create_scorer.return_value.score.return_value = [
+        SilhouetteScore("structure_front", 0.8124),
+        SilhouetteScore("structure_top", 1.0),
+    ]
+
+    result = runner.invoke(app, ["silhouette-score", "--species-dir", str(tmp_path), "--renders", str(tmp_path / "r")])
+
+    assert 0 == result.exit_code
+    assert ["structure_front IoU 0.812", "structure_top IoU 1.000"] == result.output.splitlines()
+    create_scorer.assert_called_once()
+    create_scorer.return_value.score.assert_called_once_with(SpeciesFolder(tmp_path), tmp_path / "r")
+
+
+@pytest.mark.parametrize(
+    "error",
+    [PngReadError("bad png"), SilhouetteScoreError("both masks are empty"), OSError("unreadable")],
+)
+def test_silhouette_score_reports_errors(
+    error: Exception, runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture
+) -> None:
+    create_scorer = mocker.patch(f"{APP}.create_silhouette_scorer")
+    create_scorer.return_value.score.side_effect = error
+
+    result = runner.invoke(app, ["silhouette-score", "--species-dir", str(tmp_path), "--renders", str(tmp_path)])
+
+    assert ERROR_EXIT_CODE == result.exit_code
+    assert str(error) in result.output
+    create_scorer.assert_called_once()
