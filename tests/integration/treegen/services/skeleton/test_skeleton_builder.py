@@ -5,13 +5,18 @@ import random
 import pytest
 
 from tests.constants import (
+    ANGLE_TOLERANCE,
+    FORK_EXTREMES,
+    FORKED_SEEDS,
     GNARL_EXTREMES,
     GNARL_SEEDS,
     GNARL_TOLERANCE,
+    GNARLED_FORK,
     INTEGRATION_OTHER_SEED,
+    LEADER_GNARL,
     SKELETON_SEED,
 )
-from treegen.constants import BRANCH_END_FRACTION, NO_PARENT, TRUNK_LEVEL, UP
+from treegen.constants import BRANCH_END_FRACTION, HEIGHT_LIMITS, NO_PARENT, TRUNK_LEVEL, UP
 from treegen.services.geometry import vector_math
 from treegen.services.geometry.polyline import Polyline
 from treegen.services.skeleton.branch_skeleton import SkeletonNode
@@ -20,8 +25,10 @@ from treegen.services.species.species_parameters import (
     BranchLevelParameters,
     CrownEnvelope,
     Gnarl,
+    HeightRange,
     SpeciesParameters,
     TrunkFork,
+    TrunkParameters,
     TrunkStems,
 )
 
@@ -174,3 +181,142 @@ def test_end_angle_follows_the_height_on_every_trunk_leader(fork_height: float) 
     assert pytest.approx([90.0 * (1.0 - (z - start) / (end - start)) for z, _ in angles]) == [
         angle for _, angle in angles
     ]
+
+
+def forked(parameters: SpeciesParameters, gnarl: Gnarl | None, fork: TrunkFork = GNARLED_FORK) -> SpeciesParameters:
+    trunk = dataclasses.replace(parameters.trunk, fork=fork, gnarl=gnarl, wander=0.0, curve=0.0)
+    return dataclasses.replace(
+        parameters,
+        trunk=trunk,
+        branch_levels=tuple(
+            dataclasses.replace(level, gnarl=gnarl, end_angle=0.0) for level in parameters.branch_levels
+        ),
+    )
+
+
+@pytest.mark.parametrize("seed", GNARL_SEEDS)
+@pytest.mark.parametrize("height", [0.5, 20.0, 100.0])
+def test_forked_leader_takes_its_reference_length_from_the_whole_trunk(
+    height: float,
+    seed: int,
+    example_parameters: SpeciesParameters,
+) -> None:
+    parameters = forked(example_parameters, Gnarl(*LEADER_GNARL))
+    nodes: list[SkeletonNode] = []
+    co_leader = SkeletonBuilder()._leaders(nodes, parameters.trunk, height, random.Random(seed))[1]
+
+    span = SkeletonBuilder()._child_span(
+        nodes,
+        co_leader,
+        Polyline(nodes[index].position for index in co_leader.node_indices),
+        parameters.branch_levels[0],
+    )
+
+    assert pytest.approx(height) == span.reference_length
+
+
+@pytest.mark.parametrize("seed", GNARL_SEEDS)
+def test_end_angle_follows_the_smooth_height_on_a_gnarled_forked_leader(seed: int) -> None:
+    height = 20.0
+    builder = SkeletonBuilder()
+    level = BranchLevelParameters(
+        10, 0.2, 90.0, 0.2, 0.5, 0.0, 137.5, angle_jitter=0.0, length_jitter=0.0, end_angle=0.0
+    )
+    trunk = TrunkParameters(0.3, 1.0, 0.2, fork=GNARLED_FORK, gnarl=Gnarl(*LEADER_GNARL))
+    nodes: list[SkeletonNode] = []
+    co_leader = builder._leaders(nodes, trunk, height, random.Random(seed))[1]
+    polyline = Polyline(nodes[index].position for index in co_leader.node_indices)
+    span = builder._child_span(nodes, co_leader, polyline, level)
+
+    requests = [
+        builder._child_request(
+            nodes,
+            co_leader,
+            polyline,
+            span,
+            level,
+            1,
+            CrownEnvelope(((0.0, 1.0), (1.0, 1.0))),
+            height,
+            child,
+            random.Random(child),
+        )
+        for child in range(span.count)
+    ]
+
+    start = level.start * height
+    end = BRANCH_END_FRACTION * height
+    assert len(requests) > 0
+    assert pytest.approx(
+        [level.angle_at((request.start_length - start) / (end - start)) for request in requests if request],
+        abs=ANGLE_TOLERANCE,
+    ) == [
+        math.degrees(
+            math.acos(
+                vector_math.dot(
+                    request.direction, polyline.direction(co_leader.node_indices.index(request.parent_index))
+                )
+            )
+        )
+        for request in requests
+        if request
+    ]
+
+
+@pytest.mark.parametrize("seed", GNARL_SEEDS)
+@pytest.mark.parametrize(("amplitude", "spacing"), GNARL_EXTREMES)
+def test_child_length_from_base_lies_between_its_parent_segment_nodes(
+    amplitude: float,
+    spacing: float,
+    seed: int,
+    example_parameters: SpeciesParameters,
+) -> None:
+    height = 25.0
+    builder = SkeletonBuilder()
+    parameters = forked(example_parameters, Gnarl(amplitude, spacing))
+    rng = random.Random(seed)
+    nodes: list[SkeletonNode] = []
+    outside = []
+    children = 0
+
+    for leader in builder._leaders(nodes, parameters.trunk, height, rng):
+        for child in builder._grow_children(
+            nodes, leader, parameters.branch_levels[0], 1, parameters.crown, height, rng
+        ):
+            first = nodes[child.node_indices[0]]
+            upper = nodes[leader.node_indices[leader.node_indices.index(first.parent) + 1]]
+            children += 1
+            if not nodes[first.parent].length_from_base <= first.length_from_base <= upper.length_from_base:
+                outside.append(first)
+
+    assert children > 0
+    assert [] == outside
+
+
+@pytest.mark.parametrize("seed", FORKED_SEEDS)
+@pytest.mark.parametrize("fork", FORK_EXTREMES)
+@pytest.mark.parametrize("gnarl", [None, *(Gnarl(*extreme) for extreme in GNARL_EXTREMES)])
+@pytest.mark.parametrize("height", [HEIGHT_LIMITS[0], 20.0, HEIGHT_LIMITS[1]])
+def test_build_of_a_forked_tree_is_finite_ordered_and_repeatable(
+    height: float,
+    gnarl: Gnarl | None,
+    fork: tuple[float, float, float],
+    seed: int,
+    example_parameters: SpeciesParameters,
+) -> None:
+    parameters = dataclasses.replace(
+        forked(example_parameters, gnarl, TrunkFork(*fork)), height=HeightRange(height, height)
+    )
+
+    skeleton = SkeletonBuilder().build(parameters, random.Random(seed))
+
+    assert all(math.isfinite(value) for node in skeleton.nodes for value in (*node.position, node.length_from_base))
+    assert pytest.approx(height) == skeleton.height()
+    assert (0.0, 0.0, 0.0) == skeleton.nodes[0].position
+    assert [] == [
+        index
+        for index, node in enumerate(skeleton.nodes)
+        if index
+        and not (0 <= node.parent < index and skeleton.nodes[node.parent].length_from_base <= node.length_from_base)
+    ]
+    assert skeleton == SkeletonBuilder().build(parameters, random.Random(seed))
