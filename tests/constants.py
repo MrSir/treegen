@@ -113,3 +113,14 @@ LEADER_GNARL = (1.0, 1.1)
 ANGLE_TOLERANCE = 1e-4
 FORKED_SEEDS = range(3)
 FORK_EXTREMES = ((0.05, 0.0, 0.1), (0.4, 30.0, 0.8), (0.95, 90.0, 1.0))
+
+SILHOUETTE_COVERAGE_DEPTH = 100.0
+SILHOUETTE_INVALID_DEPTHS = (0.0, -1.0, float("nan"), float("inf"), float("-inf"))
+SILHOUETTE_UNCOVERED_DEPTHS = (100.0, 100.5, float("inf"), float("nan"))
+SILHOUETTE_BLACK = bytes((0, 0, 0))
+SILHOUETTE_WHITE = bytes((255, 255, 255))
+SILHOUETTE_BACKGROUND = (30, 80, 160)
+SILHOUETTE_INVALID_BACKGROUNDS = ((), (30, 80), (30, 80, 160, 255), (-1, 80, 160), (30, 80, 256))
+SILHOUETTE_SEEDS = 50
+SILHOUETTE_MAX_SIDE = 12
+SILHOUETTE_VIEWS = ("structure_front", "structure_side", "structure_top")

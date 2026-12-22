@@ -51,6 +51,20 @@ Each output image has the **reference on the left**, an 8-pixel white gap, and *
 
 Renders are processed in alphabetical order. Renders without a matching reference are skipped silently. The output folder is created if needed, and existing sheets with the same names are overwritten.
 
+## Silhouette score
+
+A reference folder can also hold mask images, black where the tree is and white elsewhere, named `<view>_mask.png`. Put your own masks with the same names in the renders folder, and `treegen silhouette-score` prints how much each pair overlaps:
+
+```bash
+poetry run treegen silhouette-score --species-dir ~/Trees/Oak --renders ~/renders/oak
+```
+
+```
+structure_front IoU 0.812
+```
+
+1.000 means identical silhouettes and 0.000 means no overlap. Orthographic, wood-only views compare the branch structure best. See [CLI Reference](CLI-Reference#treegen-silhouette-score) for the errors.
+
 ## Image requirements
 
 treegen reads PNGs with its own small decoder, so that the core has no image library dependency. It supports:

@@ -20,6 +20,7 @@ From the treegen folder run `poetry run treegen <command>`. From another folder 
 - `report <species.json> [--seed N]`: the LOD triangle counts, card share and budget status, without Blender, in about a second. Tune parameters and budgets here before building. `OVER BUDGET` is advice; the exit code stays 0.
 - `build --species-dir <folder> [--blender <exe>] [--seed N] [--from-blend]`: writes the FBX files, the billboard textures, `<Species>.blend` and `<Species>_LODs.blend`. `--blender` falls back to `BLENDER_PATH`.
 - `round-sheet --species-dir <folder> --renders <folder> --out <folder>`: pairs each render with the same-named image in `Reference/`, reference on the left.
+- `silhouette-score --species-dir <folder> --renders <folder>`: the IoU of each `*_mask.png` in `Reference/` with the same-named mask in the renders folder, one line per view.
 
 Use the same seed for `report` and `build`. Options, outputs and error messages: [CLI Reference](../../../wiki/CLI-Reference.md), [Troubleshooting](../../../wiki/Troubleshooting.md).
 
@@ -34,7 +35,7 @@ Changing how a tree looks is a loop, repeated until the developer signs it off:
 1. Change the JSON, then `report` until every LOD is within budget.
 2. `build`.
 3. Render the tree from the same cameras and distances as the reference images, with the same file names.
-4. `round-sheet` the renders against `Reference/` and show the sheets to the developer.
+4. `round-sheet` the renders against `Reference/` and show the sheets to the developer. If `Reference/` holds masks, run `silhouette-score` too.
 
 Judge mid and far distances first: most trees are drawn there, from the low LODs. How reduction trades branches against cards: [LOD System](../../../wiki/LOD-System.md). Reference image requirements: [Reference Review](../../../wiki/Reference-Review.md).
 
