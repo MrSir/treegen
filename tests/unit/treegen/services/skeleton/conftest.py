@@ -2,7 +2,11 @@ import pytest
 import pytest_mock
 
 from treegen.services.skeleton.branch_skeleton import BranchSkeleton, SkeletonNode
-from treegen.services.skeleton.skeleton_builder import GrowthRequest, Kink, Outward
+from treegen.services.skeleton.skeleton_builder import (
+    GrowthRequest,
+    Kink,
+    Outward,
+)
 from treegen.services.species.species_parameters import TrunkFork, TrunkParameters, TrunkStems
 
 
@@ -61,3 +65,21 @@ def growth_request() -> GrowthRequest:
         curve=0.6,
         outward=Outward((1.0, 0.0, 0.0), 1.5),
     )
+
+
+@pytest.fixture
+def branch_level(mocker: pytest_mock.MockerFixture) -> pytest_mock.MockType:
+    level = mocker.MagicMock()
+    level.length_ratio = 0.5
+    level.length_jitter = 0.1
+    level.twist = 90.0
+    level.twist_jitter = 10.0
+    level.angle = 45.0
+    level.angle_jitter = 0.2
+    level.gravity_bend = 0.2
+    level.radius_ratio = 0.5
+    level.wander = 10.0
+    level.curve = 20.0
+    level.length_scale_at.return_value = 1.0
+    level.angle_at.return_value = 45.0
+    return level

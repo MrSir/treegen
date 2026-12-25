@@ -6,6 +6,9 @@ from typing import Any
 import pytest
 
 from tests.constants import SPECIES_EXAMPLE_FILE_NAME, SPECIES_EXAMPLES_FOLDER
+from treegen.services.species.species_parameter_reader import (
+    SpeciesParameterReader,
+)
 
 
 @pytest.fixture(scope="session")
@@ -23,3 +26,8 @@ def example_species_source(example_species_path: Path) -> dict[str, Any]:
 @pytest.fixture
 def species_data(example_species_source: dict[str, Any]) -> dict[str, Any]:
     return copy.deepcopy(example_species_source)
+
+
+@pytest.fixture
+def reader() -> SpeciesParameterReader:
+    return SpeciesParameterReader()
