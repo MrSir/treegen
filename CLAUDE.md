@@ -52,8 +52,8 @@ tests/
 - Run the smoke layer with `<blender> -b --factory-startup --python-exit-code 1 --python tests/blender/run_blender_tests.py -- --site-packages <folder> [--basetemp <folder>] [--junitxml <file>]`, where `<folder>` holds pytest installed for Blender's Python (`<blender python> -m pip install --target <folder> pytest`).
 - Tests use only this repo's fixtures (`examples/`, `tests/` fixtures), never a game's data.
 - The `tests/unit` and `tests/integration` trees mirror `src/treegen`. 
-  - **Unit tests** mock the methods of collaborating classes. 
-  - **Integration tests** mock only the lowest level
+  - **Unit tests** mock everything outside the method or function under test: every function, class and method it calls from another module, whether slow or fast. Only plain data stays real (constants, dataclasses that hold values, NumPy, `tmp_path` files). A module with many collaborators has one fixture that patches all of them. A unit test that takes over 1 s has something unmocked. It never builds a tree.
+  - **Integration tests** mock only the lowest level. An expensive result is built once per run, in a session-scoped `conftest.py` fixture that every test shares.
 - Write plain pytest functions. Do not use test classes or `unittest`. Mock only with `mocker: pytest_mock.MockerFixture`, never with `monkeypatch`. Assign every `mocker.patch(...)` to a variable and assert on it. Use `mocker.MagicMock`, not `Mock` or `create_autospec`. For properties, use `mocker.patch("full.path.Class.prop", new_callable=mocker.PropertyMock)`. Patch names where the module under test looks them up.
 - Before writing new fixtures, check the `conftest.py` files from the test's directory up to `tests/` and reuse what is there.
 - Write assertions as `assert expected == actual`. Use `is`/`is not` for booleans and `None`. Use `assert_called_once()` when the call has no arguments.
